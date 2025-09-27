@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>141553642292-2bk5fqse6ve99tuj8i6nk0a83a7ofbcl.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.141553642292-2bk5fqse6ve99tuj8i6nk0a83a7ofbcl</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>141553642292-p6lj086s33m8u56hpsj3f0ujn3qi44ik.apps.googleusercontent.com</string>
+	<key>API_KEY</key>
+	<string>AIzaSyDLTh0G1ZXtudtL6R8JuHvQYrH1UBDLmU0</string>
+	<key>GCM_SENDER_ID</key>
+	<string>141553642292</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.example.chatappFlutter</string>
+	<key>PROJECT_ID</key>
+	<string>chatapp-flutter-73b89</string>
+	<key>STORAGE_BUCKET</key>
+	<string>chatapp-flutter-73b89.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:141553642292:ios:c8da900c87791d7161d361</string>
+</dict>
+</plist>

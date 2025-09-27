@@ -1,0 +1,63 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class MessageModel {
+  final String messageId;
+  final String senderId;
+  final String senderName;
+  final String message;
+  final DateTime? timestamp;
+  final String type;
+  final Map<String, DateTime>? readBy;
+  final String? imageUrl;
+  final String? callType;
+  final String? callStatus;
+
+  MessageModel({
+    required this.messageId,
+    required this.senderId,
+    required this.senderName,
+    required this.message,
+    this.timestamp,
+    required this.type,
+    this.readBy,
+    this.imageUrl,
+    this.callType,
+    this.callStatus,
+  });
+
+  factory MessageModel.fromMap(Map<String, dynamic> data) {
+    return MessageModel(
+      messageId: data['messageId'],
+      senderId: data['senderId'],
+      senderName: data['senderName'],
+      message: data['message'],
+      timestamp: data['timestamp'] != null
+          ? (data['timestamp'] as Timestamp).toDate()
+          : null,
+      type: data['type'],
+      readBy: data['readBy'] != null
+          ? (data['readBy'] as Map<String, dynamic>).map(
+              (key, value) => MapEntry(key, (value as Timestamp).toDate()),
+            )
+          : null,
+      imageUrl: data['imageUrl'],
+      callType: data['callType'],
+      callStatus: data['callStatus'],
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'messageId': messageId,
+      'senderId': senderId,
+      'senderName': senderName,
+      'message': message,
+      'timestamp': timestamp,
+      'type': type,
+      'readBy': readBy,
+      'imageUrl': imageUrl,
+      'callType': callType,
+      'callStatus': callStatus,
+    };
+  }
+}
