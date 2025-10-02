@@ -41,7 +41,7 @@ class SupabaseService {
       if (supabaseUrl == null || supabaseKey == null) {
         throw Exception('Supabase credentials not found');
       }
-      
+
       final fileBytes = await file.readAsBytes();
       final url = '$supabaseUrl/storage/v1/object/$bucket/$path';
 
@@ -80,13 +80,15 @@ class SupabaseService {
   }) async {
     try {
       final fileBytes = await file.readAsBytes();
-      
+
       // Upload using Supabase client
-      await client.storage.from(bucket).uploadBinary(
-        path,
-        fileBytes,
-        fileOptions: const FileOptions(upsert: true),
-      );
+      await client.storage
+          .from(bucket)
+          .uploadBinary(
+            path,
+            fileBytes,
+            fileOptions: const FileOptions(upsert: true),
+          );
 
       // Get public URL
       final publicUrl = client.storage.from(bucket).getPublicUrl(path);

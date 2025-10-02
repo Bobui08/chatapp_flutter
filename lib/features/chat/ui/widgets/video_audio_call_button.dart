@@ -9,7 +9,8 @@ ZegoSendCallInvitationButton actionButton(
 ) => ZegoSendCallInvitationButton(
   iconSize: Size(30, 30),
   buttonSize: Size(30, 30),
-  resourceID: 'zeo_call',
+  resourceID: 'zego_call',
   invitees: [ZegoUIKitUser(id: receiverId, name: receiverName)],
   isVideoCall: isVideo,
+  onPressed: (code, message, errorInvitees) {},
 );
