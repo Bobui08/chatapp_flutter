@@ -4,6 +4,7 @@ import 'package:chatapp_flutter/features/chat/ui/chat_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/request_screen.dart';
 import 'package:chatapp_flutter/utils/get_other_users.dart';
 import 'package:chatapp_flutter/utils/navigation_helper.dart';
+import 'package:chatapp_flutter/utils/time_format.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -126,6 +127,11 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                     final otherUser = snapshot.data!;
                     final currentUserId =
                         FirebaseAuth.instance.currentUser!.uid;
+                    // count unread messages
+                    final unreadCount = chat.unreadCount[currentUserId] ?? 0;
+                    // show unread highlight if other user has sent messages
+                    final shouldShowUnread =
+                        unreadCount > 0 && chat.lastSenderId != currentUserId;
 
                     return ListTile(
                       leading: Stack(
@@ -171,11 +177,55 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                         ],
                       ),
                       // name user
-                      title: Text(otherUser.name ?? 'No Name'),
+                      title: Text(
+                        otherUser.name ?? otherUser.email ?? 'User',
+                        style: TextStyle(
+                          fontWeight: shouldShowUnread
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        ),
+                      ),
                       subtitle: Text(
-                        "You can now start to chat",
+                        chat.lastMessage.isNotEmpty
+                            ? chat.lastMessage
+                            : "You can now start to chat",
+                        style: TextStyle(
+                          fontWeight: shouldShowUnread
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            formatTime(chat.lastMessageTime),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: shouldShowUnread
+                                  ? Colors.blue
+                                  : Colors.grey,
+                            ),
+                          ),
+                          if (shouldShowUnread)
+                            Container(
+                              margin: EdgeInsets.only(top: 4),
+                              padding: EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: Colors.blue,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                unreadCount.toString(),
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       onTap: () => NavigationHelper.push(
                         context,

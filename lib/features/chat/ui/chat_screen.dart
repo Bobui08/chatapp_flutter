@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:chatapp_flutter/common/providers/app_provider.dart';
 import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
 import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/features/chat/ui/widgets/call_history.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/message_and_image_display.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/user_chat_profile.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/video_audio_call_button.dart';
+import 'package:chatapp_flutter/utils/data_time_helper.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,12 +28,80 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _imagePicker = ImagePicker();
   bool _isUploadingImage = false;
+  final FocusNode _textFieldFocusNode = FocusNode();
+  Timer? _typingTimer;
+  bool _isCurrentlyTyping = false;
+  bool _isTextFieldFocused = false;
+  Timer? _typingDebounceTimer;
+
+  @override
+  void initState() {
+    _textFieldFocusNode.addListener(() {
+      if (_textFieldFocusNode.hasFocus) {
+        _handleTextFieldFocus();
+      } else {
+        _handleTextFieldUnfocus();
+      }
+    });
+    super.initState();
+  }
+
+  // typing indicator handler
+  void _handleTextChange(String text) {
+    // cancel previous timer if exists
+    _typingDebounceTimer?.cancel();
+
+    if (text.trim().isNotEmpty && _isTextFieldFocused) {
+      if (!_isCurrentlyTyping) {
+        _isCurrentlyTyping = true;
+        ref.read(typingProvider(widget.chatId).notifier).setTyping(true);
+      }
+      // set timer to store typing after 2 seconds of no typing
+      _typingDebounceTimer = Timer(Duration(seconds: 2), () {
+        _handleTypingStop();
+      });
+    } else {
+      _handleTypingStop();
+    }
+  }
+
+  void _handleTypingStart() {
+    if (_isCurrentlyTyping) {
+      _isCurrentlyTyping = true;
+      ref.read(typingProvider(widget.chatId).notifier).setTyping(true);
+    }
+
+    // cancel any existing timer
+    _typingTimer?.cancel();
+  }
+
+  void _handleTypingStop() {
+    if (_isCurrentlyTyping) {
+      _isCurrentlyTyping = false;
+      ref.read(typingProvider(widget.chatId).notifier).setTyping(false);
+    }
+    _typingTimer?.cancel();
+  }
+
+  void _handleTextFieldFocus() {
+    _isTextFieldFocused = true;
+    if (_messageController.text.trim().isNotEmpty) {
+      _handleTypingStart();
+    }
+  }
+
+  void _handleTextFieldUnfocus() {
+    _isTextFieldFocused = false;
+    _handleTypingStop();
+  }
 
   // send text message
   Future<void> _sendMessage() async {
     final message = _messageController.text.trim();
     if (message.isEmpty) return;
     _messageController.clear();
+
+    _handleTypingStop(); // stop typing indicator after sending message
 
     // reset the flag to allow marking as read for response
     final chatService = ref.read(chatServiceProvider);
@@ -45,12 +116,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         );
       }
     }
+
+    // auto scroll bottom when new message arrives
+    WidgetsBinding.instance.addPersistentFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          0.0,
+          duration: Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Timer? _readStatusTimer;
+  List<String> unreadMessagesIds = [];
+  // message read handler
+  Future<void> _markAsRead() async {
+    _readStatusTimer?.cancel();
+    _readStatusTimer = Timer(Duration(milliseconds: 500), () async {
+      final chatService = ref.read(chatServiceProvider);
+      await chatService.markMessagesAsRead(widget.chatId);
+      unreadMessagesIds.clear();
+    });
   }
 
   @override
   void dispose() {
     _messageController.dispose();
     _scrollController.dispose();
+    _readStatusTimer?.cancel();
+    _textFieldFocusNode.dispose();
+    _typingTimer?.cancel();
+
+    if (_isCurrentlyTyping) {
+      ref.read(typingProvider(widget.chatId).notifier).setTyping(false);
+    }
     super.dispose();
   }
 
@@ -66,10 +167,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         title: UserChatProfile(widget: widget),
         actions: [
           // audio call
-          actionButton(false, widget.otherUser.uid!, widget.otherUser.name!),
+          actionButton(
+            false,
+            widget.otherUser.uid!,
+            widget.otherUser.name!,
+            ref,
+            widget.chatId,
+          ),
           SizedBox(width: 8),
           // video call
-          actionButton(true, widget.otherUser.uid!, widget.otherUser.name!),
+          actionButton(
+            true,
+            widget.otherUser.uid!,
+            widget.otherUser.name!,
+            ref,
+            widget.chatId,
+          ),
           SizedBox(width: 10),
           // popup menu -> unfriend option
           PopupMenuButton(
@@ -132,6 +245,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 final messages = snapshot.data!;
                 if (snapshot.hasData && messages.isNotEmpty) {
                   final currentUserId = FirebaseAuth.instance.currentUser!.uid;
+                  final hasUnreadMessages = messages.any(
+                    (msg) =>
+                        msg.senderId != currentUserId &&
+                        !(msg.readBy?.containsKey(currentUserId) ?? false),
+                  );
+                  if (hasUnreadMessages) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _markAsRead();
+                    });
+                  }
                 }
                 // empty chat ui
                 if (messages.isEmpty) {
@@ -154,40 +277,84 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         FirebaseAuth.instance.currentUser!.uid;
                     final isSystem = message.type == 'system';
                     final isCall = message.type == 'call';
+                    final isMissed = message.callStatus == 'missed';
+                    final isVideo = message.callType == 'video';
+                    final showDateHeader = shouldShowDateHeader(
+                      messages,
+                      index,
+                    );
 
-                    if (isSystem) {
-                      return Container(
-                        margin: EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        padding: EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.grey[200],
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          message.message,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.grey,
-                            fontStyle: FontStyle.italic,
+                    return Column(
+                      children: [
+                        // show the date header on message
+                        if (showDateHeader)
+                          Container(
+                            margin: EdgeInsets.symmetric(vertical: 16),
+
+                            child: Row(
+                              children: [
+                                Expanded(child: Divider()),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey[200],
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    formatDateHeader(message.timestamp),
+                                    style: TextStyle(
+                                      color: Colors.grey[600],
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(child: Divider()),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    }
-                    // display audio and video call history
-                    else if (isCall) {
-                      return Container();
-                    }
-                    // display the text message and image
-                    else {
-                      MessageAndImageDisplay(
-                        isMe: isMe,
-                        widget: widget,
-                        message: message,
-                      );
-                    }
+                        // message content
+                        if (isSystem)
+                          Container(
+                            margin: EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            padding: EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.grey[200],
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              message.message,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          )
+                        // display audio and video call history
+                        else if (isCall)
+                          CallHistory(
+                            isMe: isMe,
+                            widget: widget,
+                            message: message,
+                            isMissed: isMissed,
+                            isVideo: isVideo,
+                          )
+                        // display the text message and image
+                        else
+                          MessageAndImageDisplay(
+                            isMe: isMe,
+                            widget: widget,
+                            message: message,
+                          ),
+                      ],
+                    );
                   },
                 );
               },
@@ -222,6 +389,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 Expanded(
                   child: TextField(
                     controller: _messageController,
+                    focusNode: _textFieldFocusNode,
                     decoration: InputDecoration(
                       hintText: "Type a message...",
                       border: OutlineInputBorder(
@@ -237,8 +405,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                     maxLength: null,
                     onSubmitted: (value) => _sendMessage(),
-                    // onChanged: ,
-                    // onTap: ,
+                    onChanged: _handleTextChange,
+                    onTap: _handleTextFieldFocus,
                   ),
                 ),
                 SizedBox(width: 8),

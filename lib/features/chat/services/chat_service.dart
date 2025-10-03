@@ -5,9 +5,9 @@ import 'package:chatapp_flutter/features/chat/model/message_model.dart';
 import 'package:chatapp_flutter/features/chat/model/message_request_model.dart';
 import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:chatapp_flutter/utils/chat_id.dart';
+import 'package:chatapp_flutter/common/services/supabase_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 
 class ChatService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -296,18 +296,26 @@ class ChatService {
       final currentUser = _auth.currentUser!;
       final fileName =
           '${DateTime.now().millisecondsSinceEpoch}_${currentUser.uid}.jpg';
-      final storageRef = FirebaseStorage.instance
-          .ref()
-          .child('chat_images')
-          .child(chatId)
-          .child(fileName);
-      final uploadTask = storageRef.putFile(imageFile);
-      final snapshot = await uploadTask.whenComplete(() {});
-      final downloadUrl = await snapshot.ref.getDownloadURL();
-      return downloadUrl;
+      final filePath = '$chatId/$fileName';
+
+      print('Uploading chat image to Supabase: $filePath');
+
+      // Upload to Supabase Storage
+      final publicUrl = await SupabaseService.uploadFile(
+        bucket: 'chat_images',
+        path: filePath,
+        file: imageFile,
+      );
+
+      if (publicUrl == null || publicUrl.isEmpty) {
+        throw Exception('Failed to upload image to Supabase');
+      }
+
+      print('Chat image uploaded successfully. URL: $publicUrl');
+      return publicUrl;
     } catch (e) {
       print('Error uploading image: $e');
-      return e.toString();
+      return '';
     }
   }
 
@@ -375,6 +383,139 @@ class ChatService {
       return await sendImageMessage(chatId, imageUrl, caption);
     } catch (e) {
       return e.toString();
+    }
+  }
+
+  // -----------CALL HISTORY-----------
+  Future<String> addCallHistory({
+    required String chatId,
+    required bool isVideoCall,
+    required String callStatus,
+    int? duration,
+  }) async {
+    try {
+      final currenUser = _auth.currentUser!;
+      final messageId = _firestore.collection('messages').doc().id;
+
+      await _firestore.collection('messages').doc(messageId).set({
+        'messageId': messageId,
+        'chatId': chatId,
+        'senderId': currenUser.uid,
+        'senderName': currenUser.displayName ?? 'user',
+        'message': isVideoCall ? 'Video call' : 'Audio Call',
+        'timestamp': FieldValue.serverTimestamp(),
+        'type': 'call',
+        'readBy': {},
+        'callType': isVideoCall ? 'video' : 'audio',
+        'callStatus': callStatus,
+      });
+
+      return 'success';
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  // -----------MARK MESSAGE AS READ-----------
+  Future<void> markMessagesAsRead(String chatId) async {
+    final currentUser = _auth.currentUser!;
+    if (currentUser.uid == null) return;
+    try {
+      final batch = _firestore.batch();
+
+      // reset unread count first
+      final chatRef = _firestore.collection('chats').doc(chatId);
+      batch.update(chatRef, {
+        'unreadCount.${currentUser.uid}': 0,
+        'lastMessageTime.${currentUser.uid}': FieldValue.serverTimestamp(),
+      });
+
+      // then update individual messages
+      final messagesQuery = await _firestore
+          .collection('messages')
+          .where('chatId', isEqualTo: chatId)
+          .get();
+
+      // Filter messages from other users in code to avoid needing a composite index
+      final messagesToUpdate = messagesQuery.docs.where((doc) {
+        final data = doc.data();
+        return data['senderId'] != currentUser.uid;
+      }).toList();
+
+      print(
+        '📖 Marking ${messagesToUpdate.length} messages as read for user ${currentUser.uid}',
+      );
+
+      for (var doc in messagesToUpdate) {
+        final data = doc.data();
+        print(
+          '  - Message ${doc.id}: senderId=${data['senderId']}, readBy=${data['readBy']}',
+        );
+        batch.update(doc.reference, {
+          'readBy.${currentUser.uid}': FieldValue.serverTimestamp(),
+        });
+      }
+
+      await batch.commit();
+      print('✅ Successfully marked messages as read');
+      // clear all caches
+      _chatsCache.clear();
+    } catch (e) {
+      print('❌ Error marking messages as read: $e');
+    }
+  }
+
+  // -----------TYPING INDICATOR-----------
+  Stream<Map<String, bool>> getTypingStatus(String chatId) {
+    return _firestore.collection('chats').doc(chatId).snapshots().map((doc) {
+      if (!doc.exists) return <String, bool>{};
+
+      final data = doc.data() as Map<String, dynamic>? ?? {};
+      final typing = data['typing'] as Map<String, dynamic>? ?? {};
+      final typingTimestamp =
+          data['typingTimestamp'] as Map<String, dynamic>? ?? {};
+
+      final result = <String, bool>{};
+      final now = DateTime.now();
+      typing.forEach((userId, isTyping) {
+        if (userId != _auth.currentUser!.uid) {
+          // check if typing status is recent (within 5 seconds)
+
+          final timestamp = typingTimestamp[userId];
+          if (timestamp != null && isTyping == true) {
+            final typingTime = timestamp is Timestamp
+                ? timestamp.toDate()
+                : DateTime.now();
+            if ((now.difference(typingTime)).inSeconds < 5) {
+              result[userId] = true;
+            }
+          }
+        }
+      });
+      return result;
+    });
+  }
+
+  Future<void> setTypingStatus(String chatId, bool isTyping) async {
+    if (_auth.currentUser!.uid.isEmpty) return;
+
+    try {
+      await _firestore.collection('chats').doc(chatId).update({
+        'typing.${_auth.currentUser!.uid}': isTyping,
+        'typingTimestamp.${_auth.currentUser!.uid}':
+            FieldValue.serverTimestamp(),
+      });
+
+      // only set cleanup timer when stopping typing
+      if (!isTyping) {
+        Future.delayed(Duration(seconds: 1), () async {
+          await _firestore.collection('chats').doc(chatId).update({
+            'typing.${_auth.currentUser!.uid}': false,
+          });
+        });
+      }
+    } catch (e) {
+      print('Error setting typing status: $e');
     }
   }
 }

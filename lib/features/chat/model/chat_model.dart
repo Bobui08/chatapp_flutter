@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class ChatModel {
   final String chatId;
   final List<String> participants;
@@ -21,7 +23,11 @@ class ChatModel {
       participants: List<String>.from(data['participants'] ?? []),
       lastMessage: data['lastMessage'],
       lastSenderId: data['lastSenderId'],
-      lastMessageTime: data['lastMessageTime'].toDate(),
+      lastMessageTime: data['lastMessageTime'] != null
+          ? (data['lastMessageTime'] is Timestamp
+                ? (data['lastMessageTime'] as Timestamp).toDate()
+                : DateTime.now())
+          : DateTime.now(),
       unreadCount: Map<String, int>.from(data['unreadCount'] ?? {}),
     );
   }

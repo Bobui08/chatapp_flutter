@@ -35,9 +35,12 @@ class MessageModel {
           ? (data['timestamp'] as Timestamp).toDate()
           : null,
       type: data['type'],
-      readBy: data['readBy'] != null
+      readBy: data['readBy'] != null && (data['readBy'] as Map).isNotEmpty
           ? (data['readBy'] as Map<String, dynamic>).map(
-              (key, value) => MapEntry(key, (value as Timestamp).toDate()),
+              (key, value) => MapEntry(
+                key,
+                value is Timestamp ? value.toDate() : DateTime.now(),
+              ),
             )
           : null,
       imageUrl: data['imageUrl'],

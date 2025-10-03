@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class MessageRequestModel {
   final String id;
   final String senderId;
@@ -27,7 +29,11 @@ class MessageRequestModel {
       senderName: data['senderName'],
       senderEmail: data['senderEmail'],
       status: data['status'],
-      createdAt: data['createdAt'].toDate() ?? DateTime.now(),
+      createdAt: data['createdAt'] != null
+          ? (data['createdAt'] is Timestamp
+                ? (data['createdAt'] as Timestamp).toDate()
+                : DateTime.now())
+          : DateTime.now(),
       photoURL: data['photoURL'],
     );
   }

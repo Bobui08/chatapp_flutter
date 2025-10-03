@@ -184,3 +184,47 @@ final filteredUsersProvider = Provider<AsyncValue<List<UserModel>>>((ref) {
     loading: () => const AsyncLoading(),
   );
 });
+
+// ---------------TYPING INDICATOR------------------------
+class TypingNotifier extends StateNotifier<Map<String, bool>> {
+  final ChatService _chatService;
+  StreamSubscription<Map<String, bool>>? _subscription;
+  final String chatId;
+
+  TypingNotifier(this._chatService, this.chatId) : super({}) {
+    _listenToTypingStatus();
+  }
+
+  void _listenToTypingStatus() {
+    _subscription?.cancel();
+    _subscription = _chatService
+        .getTypingStatus(chatId)
+        .listen(
+          (typingStatus) {
+            state = Map<String, bool>.from(typingStatus);
+          },
+          onError: (error) {
+            state = {};
+          },
+        );
+  }
+
+  Future<void> setTyping(bool isTyping) async {
+    await _chatService.setTypingStatus(chatId, isTyping);
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+}
+
+final typingProvider =
+    StateNotifierProvider.family<TypingNotifier, Map<String, bool>, String>((
+      ref,
+      chatId,
+    ) {
+      final chatService = ref.watch(chatServiceProvider);
+      return TypingNotifier(chatService, chatId);
+    });

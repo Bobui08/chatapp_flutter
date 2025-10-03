@@ -1,5 +1,7 @@
 import 'package:chatapp_flutter/features/chat/model/message_model.dart';
 import 'package:chatapp_flutter/features/chat/ui/chat_screen.dart';
+import 'package:chatapp_flutter/features/chat/ui/widgets/image_full_screen.dart';
+import 'package:chatapp_flutter/features/chat/ui/widgets/message_status_icon.dart';
 import 'package:chatapp_flutter/utils/time_format.dart';
 import 'package:flutter/material.dart';
 
@@ -43,22 +45,23 @@ class MessageAndImageDisplay extends StatelessWidget {
           Flexible(
             child: Container(
               padding: EdgeInsets.symmetric(
-                horizontal: message.type == 'image' ? 8 : 10,
-                vertical: message.type == 'image' ? 4 : 10,
+                horizontal: message.type == 'image' ? 0 : 10,
+                vertical: message.type == 'image' ? 0 : 10,
               ),
               decoration: BoxDecoration(
                 color: isMe ? Colors.blue : Colors.grey[300],
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // image display
                   if (message.type == 'image' && message.imageUrl != null) ...[
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: GestureDetector(
-                        onTap: () {},
+                        onTap: () =>
+                            showFullScreenImage(message.imageUrl!, context),
                         child: Container(
                           constraints: BoxConstraints(
                             maxWidth: 250,
@@ -112,22 +115,31 @@ class MessageAndImageDisplay extends StatelessWidget {
                       ),
                     ),
                   SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        formateMessageTime(message.timestamp),
-                        style: TextStyle(
-                          color: isMe ? Colors.white : Colors.black54,
-                          fontSize: 10,
+                  Padding(
+                    padding: message.type == 'image'
+                        ? EdgeInsets.only(left: 20, bottom: 5)
+                        : EdgeInsets.zero,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          formateMessageTime(message.timestamp),
+                          style: TextStyle(
+                            color: isMe ? Colors.white : Colors.black54,
+                            fontSize: 10,
+                          ),
                         ),
-                      ),
-                      if (isMe) ...[
-                        SizedBox(width: 4),
-                        // message status icon
+                        if (isMe) ...[
+                          SizedBox(width: 4),
+                          // message status icon
+                          buildMessagesStatusIcon(
+                            message,
+                            widget.otherUser.uid!,
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ],
               ),
