@@ -418,8 +418,8 @@ class ChatService {
 
   // -----------MARK MESSAGE AS READ-----------
   Future<void> markMessagesAsRead(String chatId) async {
-    final currentUser = _auth.currentUser!;
-    if (currentUser.uid == null) return;
+    final currentUser = _auth.currentUser;
+    if (currentUser == null || currentUser.uid.isEmpty) return;
     try {
       final batch = _firestore.batch();
 

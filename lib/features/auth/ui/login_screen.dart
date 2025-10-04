@@ -154,7 +154,7 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Save More, Go Green',
+                            'Talk Together, Stay Connected',
                             style: TextStyle(
                               fontSize: 15,
                               color: Colors.grey.shade600,
@@ -436,13 +436,13 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
 
                           const SizedBox(height: 18),
 
-                          // Forget Password
+                          // Forgot Password
                           GestureDetector(
                             onTap: () {
                               // TODO: Implement forgot password
                             },
                             child: const Text(
-                              'Forget Password?',
+                              'Forgot Password?',
                               style: TextStyle(
                                 fontSize: 14,
                                 color: Color(0xFF01a985),
