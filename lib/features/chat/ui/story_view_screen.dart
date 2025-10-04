@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:video_player/video_player.dart';
 import 'package:chatapp_flutter/features/chat/model/story_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/story_provider.dart';
 
@@ -21,6 +22,7 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
   late AnimationController _animationController;
   int _currentIndex = 0;
   Timer? _timer;
+  VideoPlayerController? _videoController;
 
   @override
   void initState() {
@@ -31,9 +33,13 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
     _loadStory();
   }
 
-  void _loadStory() {
+  void _loadStory() async {
     _animationController.stop();
     _animationController.reset();
+
+    // Dispose old video controller
+    _videoController?.dispose();
+    _videoController = null;
 
     final story = widget.userStories.stories[_currentIndex];
 
@@ -41,6 +47,18 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     if (currentUserId != null && !story.isViewedBy(currentUserId)) {
       ref.read(storyServiceProvider).markStoryAsViewed(story.storyId);
+    }
+
+    // Initialize video controller if it's a video
+    if (story.mediaType == 'video') {
+      _videoController =
+          VideoPlayerController.networkUrl(Uri.parse(story.mediaUrl))
+            ..initialize().then((_) {
+              if (mounted) {
+                setState(() {});
+                _videoController!.play();
+              }
+            });
     }
 
     // Set duration (5 seconds for images, longer for videos)
@@ -114,6 +132,7 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
   void dispose() {
     _pageController.dispose();
     _animationController.dispose();
+    _videoController?.dispose();
     _timer?.cancel();
     super.dispose();
   }
@@ -130,8 +149,14 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
             // Story content
             PageView.builder(
               controller: _pageController,
-              physics: const NeverScrollableScrollPhysics(),
+              physics: const BouncingScrollPhysics(),
               itemCount: widget.userStories.stories.length,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentIndex = index;
+                });
+                _loadStory();
+              },
               itemBuilder: (context, index) {
                 final story = widget.userStories.stories[index];
                 return _buildStoryContent(story);
@@ -238,21 +263,18 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
 
   Widget _buildStoryContent(StoryModel story) {
     if (story.mediaType == 'video') {
-      // For video, you would use a video player package
-      // For now, showing a placeholder
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.play_circle_outline, size: 80, color: Colors.white),
-            SizedBox(height: 16),
-            Text(
-              'Video playback not implemented',
-              style: TextStyle(color: Colors.white),
-            ),
-          ],
-        ),
-      );
+      if (_videoController != null && _videoController!.value.isInitialized) {
+        return Center(
+          child: AspectRatio(
+            aspectRatio: _videoController!.value.aspectRatio,
+            child: VideoPlayer(_videoController!),
+          ),
+        );
+      } else {
+        return const Center(
+          child: CircularProgressIndicator(color: Colors.white),
+        );
+      }
     } else {
       // Image
       return Container(

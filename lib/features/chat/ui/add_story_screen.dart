@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:video_player/video_player.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:chatapp_flutter/features/chat/providers/story_provider.dart';
 import 'package:path/path.dart' as path;
@@ -17,7 +19,15 @@ class AddStoryScreen extends ConsumerStatefulWidget {
 class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
   final ImagePicker _picker = ImagePicker();
   File? _selectedImage;
+  String? _mediaType; // 'image' or 'video'
+  VideoPlayerController? _videoController;
   bool _isUploading = false;
+
+  @override
+  void dispose() {
+    _videoController?.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickImage(ImageSource source) async {
     try {
@@ -31,6 +41,7 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
       if (image != null) {
         setState(() {
           _selectedImage = File(image.path);
+          _mediaType = 'image';
         });
       }
     } catch (e) {
@@ -38,8 +49,59 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
     }
   }
 
+  Future<void> _pickMediaFromGallery() async {
+    try {
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.media,
+        allowMultiple: false,
+      );
+
+      if (result != null && result.files.single.path != null) {
+        final file = File(result.files.single.path!);
+        final extension = path.extension(file.path).toLowerCase();
+
+        // Determine media type based on extension
+        String mediaType;
+        if (['.jpg', '.jpeg', '.png', '.gif', '.webp'].contains(extension)) {
+          mediaType = 'image';
+        } else if ([
+          '.mp4',
+          '.mov',
+          '.avi',
+          '.mkv',
+          '.webm',
+        ].contains(extension)) {
+          mediaType = 'video';
+        } else {
+          _showError('Unsupported file format');
+          return;
+        }
+
+        // Dispose old video controller if exists
+        _videoController?.dispose();
+
+        // Initialize video controller if it's a video
+        if (mediaType == 'video') {
+          _videoController = VideoPlayerController.file(file)
+            ..initialize().then((_) {
+              setState(() {});
+              _videoController!.play();
+              _videoController!.setLooping(true);
+            });
+        }
+
+        setState(() {
+          _selectedImage = file;
+          _mediaType = mediaType;
+        });
+      }
+    } catch (e) {
+      _showError('Failed to pick media: $e');
+    }
+  }
+
   Future<void> _uploadStory() async {
-    if (_selectedImage == null) return;
+    if (_selectedImage == null || _mediaType == null) return;
 
     setState(() {
       _isUploading = true;
@@ -54,7 +116,7 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
           '${DateTime.now().millisecondsSinceEpoch}${fileExt.isEmpty ? '.jpg' : fileExt}';
       final filePath = 'stories/$fileName';
 
-      // Upload image to Supabase Storage
+      // Upload media to Supabase Storage
       await supabase.storage
           .from('chatapp-stories')
           .upload(
@@ -68,10 +130,10 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
           .from('chatapp-stories')
           .getPublicUrl(filePath);
 
-      // Add story to Firestore
+      // Add story to Firestore with correct media type
       await ref
           .read(storyServiceProvider)
-          .addStory(mediaUrl: downloadUrl, mediaType: 'image');
+          .addStory(mediaUrl: downloadUrl, mediaType: _mediaType!);
 
       if (mounted) {
         Navigator.of(context).pop();
@@ -121,7 +183,7 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
               title: const Text('Gallery'),
               onTap: () {
                 Navigator.pop(context);
-                _pickImage(ImageSource.gallery);
+                _pickMediaFromGallery();
               },
             ),
             ListTile(
@@ -204,7 +266,7 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
               _buildActionButton(
                 icon: Icons.photo_library,
                 label: 'Gallery',
-                onTap: () => _pickImage(ImageSource.gallery),
+                onTap: _pickMediaFromGallery,
               ),
             ],
           ),
@@ -245,7 +307,16 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
   Widget _buildPreviewView() {
     return Stack(
       children: [
-        Center(child: Image.file(_selectedImage!, fit: BoxFit.contain)),
+        Center(
+          child: _mediaType == 'video' && _videoController != null
+              ? _videoController!.value.isInitialized
+                    ? AspectRatio(
+                        aspectRatio: _videoController!.value.aspectRatio,
+                        child: VideoPlayer(_videoController!),
+                      )
+                    : const CircularProgressIndicator(color: Colors.white)
+              : Image.file(_selectedImage!, fit: BoxFit.contain),
+        ),
         if (_isUploading)
           Container(
             color: Colors.black54,
@@ -271,6 +342,29 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
               backgroundColor: Colors.grey[800],
               onPressed: _showImageSourceOptions,
               child: const Icon(Icons.refresh, color: Colors.white),
+            ),
+          ),
+        // Play/Pause button for video
+        if (_mediaType == 'video' &&
+            _videoController != null &&
+            _videoController!.value.isInitialized &&
+            !_isUploading)
+          Center(
+            child: IconButton(
+              iconSize: 64,
+              icon: Icon(
+                _videoController!.value.isPlaying
+                    ? Icons.pause_circle_outline
+                    : Icons.play_circle_outline,
+                color: Colors.white.withOpacity(0.7),
+              ),
+              onPressed: () {
+                setState(() {
+                  _videoController!.value.isPlaying
+                      ? _videoController!.pause()
+                      : _videoController!.play();
+                });
+              },
             ),
           ),
       ],
