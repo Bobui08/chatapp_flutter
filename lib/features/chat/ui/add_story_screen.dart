@@ -1,0 +1,279 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:chatapp_flutter/features/chat/providers/story_provider.dart';
+import 'package:path/path.dart' as path;
+import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
+
+class AddStoryScreen extends ConsumerStatefulWidget {
+  const AddStoryScreen({Key? key}) : super(key: key);
+
+  @override
+  ConsumerState<AddStoryScreen> createState() => _AddStoryScreenState();
+}
+
+class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
+  final ImagePicker _picker = ImagePicker();
+  File? _selectedImage;
+  bool _isUploading = false;
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final XFile? image = await _picker.pickImage(
+        source: source,
+        maxWidth: 1080,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+
+      if (image != null) {
+        setState(() {
+          _selectedImage = File(image.path);
+        });
+      }
+    } catch (e) {
+      _showError('Failed to pick image: $e');
+    }
+  }
+
+  Future<void> _uploadStory() async {
+    if (_selectedImage == null) return;
+
+    setState(() {
+      _isUploading = true;
+    });
+
+    try {
+      final supabase = Supabase.instance.client;
+
+      // Generate unique filename with timestamp
+      final fileExt = path.extension(_selectedImage!.path);
+      final fileName =
+          '${DateTime.now().millisecondsSinceEpoch}${fileExt.isEmpty ? '.jpg' : fileExt}';
+      final filePath = 'stories/$fileName';
+
+      // Upload image to Supabase Storage
+      await supabase.storage
+          .from('chatapp-stories')
+          .upload(
+            filePath,
+            _selectedImage!,
+            fileOptions: const FileOptions(cacheControl: '3600', upsert: false),
+          );
+
+      // Get public URL
+      final downloadUrl = supabase.storage
+          .from('chatapp-stories')
+          .getPublicUrl(filePath);
+
+      // Add story to Firestore
+      await ref
+          .read(storyServiceProvider)
+          .addStory(mediaUrl: downloadUrl, mediaType: 'image');
+
+      if (mounted) {
+        Navigator.of(context).pop();
+        showAppSnackbar(
+          context: context,
+          type: SnackbarType.success,
+          description: 'Story posted successfully!',
+        );
+      }
+    } catch (e) {
+      _showError('Failed to upload story: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+        });
+      }
+    }
+  }
+
+  void _showError(String message) {
+    if (mounted) {
+      showAppSnackbar(
+        context: context,
+        type: SnackbarType.error,
+        description: message,
+      );
+    }
+  }
+
+  void _showImageSourceOptions() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Camera'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Gallery'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.cancel),
+              title: const Text('Cancel'),
+              onTap: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        leading: IconButton(
+          icon: const Icon(Icons.close, color: Colors.white),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text('Add Story', style: TextStyle(color: Colors.white)),
+        actions: [
+          if (_selectedImage != null && !_isUploading)
+            TextButton(
+              onPressed: _uploadStory,
+              child: const Text(
+                'POST',
+                style: TextStyle(
+                  color: Colors.blue,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+        ],
+      ),
+      body: _selectedImage == null
+          ? _buildSelectImageView()
+          : _buildPreviewView(),
+    );
+  }
+
+  Widget _buildSelectImageView() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.photo_library_outlined,
+            size: 100,
+            color: Colors.grey[600],
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Add to Your Story',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Share a photo or video',
+            style: TextStyle(color: Colors.grey[400], fontSize: 16),
+          ),
+          const SizedBox(height: 40),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildActionButton(
+                icon: Icons.photo_camera,
+                label: 'Camera',
+                onTap: () => _pickImage(ImageSource.camera),
+              ),
+              const SizedBox(width: 24),
+              _buildActionButton(
+                icon: Icons.photo_library,
+                label: 'Gallery',
+                onTap: () => _pickImage(ImageSource.gallery),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 120,
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        decoration: BoxDecoration(
+          color: Colors.grey[900],
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey[700]!),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 40, color: Colors.blue),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.white, fontSize: 14),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPreviewView() {
+    return Stack(
+      children: [
+        Center(child: Image.file(_selectedImage!, fit: BoxFit.contain)),
+        if (_isUploading)
+          Container(
+            color: Colors.black54,
+            child: const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(color: Colors.white),
+                  SizedBox(height: 16),
+                  Text(
+                    'Uploading story...',
+                    style: TextStyle(color: Colors.white, fontSize: 16),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (!_isUploading)
+          Positioned(
+            bottom: 20,
+            left: 20,
+            child: FloatingActionButton(
+              backgroundColor: Colors.grey[800],
+              onPressed: _showImageSourceOptions,
+              child: const Icon(Icons.refresh, color: Colors.white),
+            ),
+          ),
+      ],
+    );
+  }
+}

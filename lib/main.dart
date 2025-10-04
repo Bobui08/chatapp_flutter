@@ -61,7 +61,7 @@ class MyApp extends ConsumerStatefulWidget {
 }
 
 // biến sau này sẽ xóa đi (h để test mỗi lần khi chạy app)
-const bool devAlwaysShowSplash = true;
+const bool devAlwaysShowSplash = false;
 
 class _MyAppState extends ConsumerState<MyApp> {
   bool _isLoading = true;
