@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'dart:math' as math;
 
 class SplashScreen extends StatefulWidget {
@@ -12,10 +13,64 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  final PageController _pageController = PageController();
+  int _currentPage = 0;
+  final int _totalPages = 3;
+
+  // Splash page data
+  final List<Map<String, String>> _splashPages = [
+    {
+      'image':
+          'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400',
+      'title': 'Now Discuss Anything',
+      'description':
+          'Create conferences, invite people. Discuss\nany topic together.',
+    },
+    {
+      'image':
+          'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=400',
+      'title': 'Connect & Communicate',
+      'description':
+          'Chat with friends and family instantly.\nShare moments that matter.',
+    },
+    {
+      'image':
+          'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400',
+      'title': 'Stay Together Always',
+      'description':
+          'Voice calls, video chats, and more.\nNever miss a moment.',
+    },
+  ];
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
   Future<void> _finishOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('hasSeenSplash', true);
     widget.onFinished();
+  }
+
+  void _onPageChanged(int page) {
+    setState(() {
+      _currentPage = page;
+    });
+  }
+
+  void _handleButtonPress() {
+    if (_currentPage == _totalPages - 1) {
+      // Last page - finish onboarding
+      _finishOnboarding();
+    } else {
+      // Go to next page
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
   }
 
   @override
@@ -88,160 +143,44 @@ class _SplashScreenState extends State<SplashScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Main center image with curved connector
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // Curved line from center top
-              Positioned(
-                top: -50,
-                left: size.width / 2 - 50,
-                child: CustomPaint(
-                  size: const Size(100, 100),
-                  painter: TopCurveConnector(),
-                ),
-              ),
-              // Main image container
-              Center(
-                child: Container(
-                  width: 260,
-                  height: 320,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(140),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(140),
-                    child: Image.network(
-                      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400',
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: Colors.grey.shade300,
-                          child: const Icon(
-                            Icons.person,
-                            size: 100,
-                            color: Colors.grey,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-              // Bottom dots
-              Positioned(
-                bottom: -30,
-                left: size.width / 2 - 60,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildDot(const Color(0xFF00BFA5)),
-                    const SizedBox(width: 40),
-                    _buildDot(const Color(0xFF00BFA5)),
-                    const SizedBox(width: 40),
-                    _buildDot(const Color(0xFF00BFA5)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 60),
-
-          // Title
-          const Text(
-            'Now Discuss Anything',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
+          // PageView for splash content
+          Expanded(
+            child: PageView.builder(
+              controller: _pageController,
+              onPageChanged: _onPageChanged,
+              itemCount: _totalPages,
+              itemBuilder: (context, index) {
+                return _buildSplashPage(
+                  size,
+                  _splashPages[index]['image']!,
+                  _splashPages[index]['title']!,
+                  _splashPages[index]['description']!,
+                );
+              },
             ),
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 20),
 
-          // Decorative divider
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 60,
-                height: 2,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.grey.shade300, const Color(0xFF00BFA5)],
-                  ),
-                ),
-              ),
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF00BFA5),
-                  shape: BoxShape.circle,
-                ),
-              ),
-              Container(
-                width: 60,
-                height: 2,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [const Color(0xFF00BFA5), Colors.grey.shade300],
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-
-          // Description
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 40),
-            child: Text(
-              'Create conferences, invite people. Discuss\nany topic together.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.black54,
-                height: 1.5,
-              ),
+          // Page indicator with smooth_page_indicator
+          SmoothPageIndicator(
+            controller: _pageController,
+            count: _totalPages,
+            effect: const ExpandingDotsEffect(
+              dotColor: Color(0xFFE0E0E0),
+              activeDotColor: Color(0xFF00BFA5),
+              dotHeight: 8,
+              dotWidth: 8,
+              spacing: 16,
             ),
           ),
 
-          const Spacer(),
+          const SizedBox(height: 30),
 
-          // Start button
-          Container(
-            margin: const EdgeInsets.only(bottom: 40),
-            width: 70,
-            height: 70,
-            decoration: BoxDecoration(
-              color: const Color(0xFF00BFA5),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF00BFA5).withOpacity(0.3),
-                  blurRadius: 15,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: _finishOnboarding,
-                borderRadius: BorderRadius.circular(35),
-                child: const Icon(
-                  Icons.double_arrow_rounded,
-                  color: Colors.white,
-                  size: 30,
-                ),
-              ),
-            ),
-          ),
+          // Start button with progress circle
+          _buildProgressButton(),
+
+          const SizedBox(height: 40),
         ],
       ),
     );
@@ -286,11 +225,184 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 
-  Widget _buildDot(Color color) {
-    return Container(
-      width: 12,
-      height: 12,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  Widget _buildSplashPage(
+    Size size,
+    String imageUrl,
+    String title,
+    String description,
+  ) {
+    return Column(
+      children: [
+        // Main center image with curved connector
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Curved line from center top
+            Positioned(
+              top: -50,
+              left: size.width / 2 - 50,
+              child: CustomPaint(
+                size: const Size(100, 100),
+                painter: TopCurveConnector(),
+              ),
+            ),
+            // Main image container
+            Center(
+              child: Container(
+                width: 260,
+                height: 320,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(140),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(140),
+                  child: Image.network(
+                    imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        color: Colors.grey.shade300,
+                        child: const Icon(
+                          Icons.person,
+                          size: 100,
+                          color: Colors.grey,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 60),
+
+        // Title
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
+        ),
+
+        const SizedBox(height: 8),
+
+        // Decorative divider
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 60,
+              height: 2,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Colors.grey.shade300, const Color(0xFF00BFA5)],
+                ),
+              ),
+            ),
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              width: 8,
+              height: 8,
+              decoration: const BoxDecoration(
+                color: Color(0xFF00BFA5),
+                shape: BoxShape.circle,
+              ),
+            ),
+            Container(
+              width: 60,
+              height: 2,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [const Color(0xFF00BFA5), Colors.grey.shade300],
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 16),
+
+        // Description
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 40),
+          child: Text(
+            description,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Colors.black54,
+              height: 1.5,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProgressButton() {
+    final progress = (_currentPage + 1) / _totalPages;
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: progress),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+      builder: (context, value, child) {
+        return SizedBox(
+          width: 80,
+          height: 80,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Progress circle
+              SizedBox(
+                width: 80,
+                height: 80,
+                child: CircularProgressIndicator(
+                  value: value,
+                  strokeWidth: 4,
+                  backgroundColor: const Color(0xFFE0E0E0),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    Color(0xFF008C7A),
+                  ),
+                ),
+              ),
+              // Button
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF00BFA5),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF00BFA5).withOpacity(0.3),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _handleButtonPress,
+                    borderRadius: BorderRadius.circular(30),
+                    child: const Icon(
+                      Icons.double_arrow_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
