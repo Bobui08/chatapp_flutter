@@ -9,6 +9,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
@@ -109,6 +110,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       return MaterialApp(
         navigatorKey: widget.navigatorKey,
         debugShowCheckedModeBanner: false,
+        theme: ThemeData(textTheme: GoogleFonts.poppinsTextTheme()),
         home: const Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
@@ -117,6 +119,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       return MaterialApp(
         navigatorKey: widget.navigatorKey,
         debugShowCheckedModeBanner: false,
+        theme: ThemeData(textTheme: GoogleFonts.poppinsTextTheme()),
         home: SplashScreen(onFinished: _onSplashFinished),
       );
     }
@@ -127,6 +130,7 @@ class _MyAppState extends ConsumerState<MyApp> {
     return MaterialApp(
       navigatorKey: widget.navigatorKey,
       debugShowCheckedModeBanner: false,
+      theme: ThemeData(textTheme: GoogleFonts.poppinsTextTheme()),
       home: authState.when(
         data: (user) {
           if (user != null) {

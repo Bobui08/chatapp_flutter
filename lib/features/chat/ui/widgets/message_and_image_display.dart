@@ -45,12 +45,24 @@ class MessageAndImageDisplay extends StatelessWidget {
           Flexible(
             child: Container(
               padding: EdgeInsets.symmetric(
-                horizontal: message.type == 'image' ? 0 : 10,
-                vertical: message.type == 'image' ? 0 : 10,
+                horizontal: message.type == 'image' ? 10 : 10,
+                vertical: message.type == 'image' ? 10 : 10,
               ),
               decoration: BoxDecoration(
                 color: isMe ? Colors.blue : Colors.grey[300],
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: isMe
+                    ? const BorderRadius.only(
+                        topLeft: Radius.circular(24),
+                        topRight: Radius.circular(24),
+                        bottomLeft: Radius.circular(24),
+                        bottomRight: Radius.circular(2),
+                      )
+                    : const BorderRadius.only(
+                        topLeft: Radius.circular(24),
+                        topRight: Radius.circular(24),
+                        bottomLeft: Radius.circular(2),
+                        bottomRight: Radius.circular(24),
+                      ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,7 +129,7 @@ class MessageAndImageDisplay extends StatelessWidget {
                   SizedBox(height: 4),
                   Padding(
                     padding: message.type == 'image'
-                        ? EdgeInsets.only(left: 20, bottom: 5)
+                        ? EdgeInsets.only(left: 0, bottom: 5)
                         : EdgeInsets.zero,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,

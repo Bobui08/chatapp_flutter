@@ -4,6 +4,7 @@ import 'package:chatapp_flutter/utils/navigation_helper.dart';
 import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
 import 'package:chatapp_flutter/features/auth/services/auth_service.dart';
 import 'package:chatapp_flutter/features/auth/services/auth_method.dart';
+import 'package:chatapp_flutter/features/auth/services/facebook_auth_service.dart';
 import 'package:chatapp_flutter/features/auth/ui/signup_screen.dart';
 import 'package:chatapp_flutter/features/auth/ui/view_model/auth_form_provider.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ class UserLoginScreen extends ConsumerStatefulWidget {
 
 class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
   bool _isGoogleLoading = false;
+  bool _isFacebookLoading = false;
 
   Future<void> _signInWithGoogle() async {
     setState(() {
@@ -43,6 +45,33 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
       if (mounted) {
         setState(() {
           _isGoogleLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _signInWithFacebook() async {
+    setState(() {
+      _isFacebookLoading = true;
+    });
+    try {
+      final userCredential = await FacebookSignInService.signInWithFacebook();
+      if (!mounted) return;
+      if (userCredential != null) {
+        if (!mounted) return;
+        NavigationHelper.pushReplacement(context, AppMainScreen());
+      }
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackbar(
+        context: context,
+        type: SnackbarType.error,
+        description: "Facebook Login Failed",
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFacebookLoading = false;
         });
       }
     }
@@ -352,31 +381,50 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               // Facebook button
-                              Container(
-                                width: 54,
-                                height: 54,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  border: Border.all(
-                                    color: const Color(0xFF01a985),
-                                    width: 2,
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.08),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
+                              GestureDetector(
+                                onTap: _isFacebookLoading
+                                    ? null
+                                    : _signInWithFacebook,
+                                child: Container(
+                                  width: 54,
+                                  height: 54,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    border: Border.all(
+                                      color: const Color(0xFF01a985),
+                                      width: 2,
                                     ),
-                                  ],
-                                ),
-                                child: Transform.translate(
-                                  offset: const Offset(0, 12),
-                                  child: SvgPicture.asset(
-                                    'assets/facebook.svg',
-                                    width: 50,
-                                    height: 50,
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.08),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
+                                  child: _isFacebookLoading
+                                      ? const Center(
+                                          child: SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.5,
+                                              valueColor:
+                                                  AlwaysStoppedAnimation<Color>(
+                                                    Color(0xFF01a985),
+                                                  ),
+                                            ),
+                                          ),
+                                        )
+                                      : Transform.translate(
+                                          offset: const Offset(0, 12),
+                                          child: SvgPicture.asset(
+                                            'assets/facebook.svg',
+                                            width: 50,
+                                            height: 50,
+                                          ),
+                                        ),
                                 ),
                               ),
 

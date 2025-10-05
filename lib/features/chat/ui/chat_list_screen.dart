@@ -68,8 +68,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         automaticallyImplyLeading: false,
         title: Text(
           'YONTALK',
-          style: GoogleFonts.montserrat(
-            fontSize: 30,
+          style: GoogleFonts.poppins(
+            fontSize: 28,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.5,
             color: Colors.black87,

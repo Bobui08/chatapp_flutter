@@ -13,6 +13,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:ionicons/ionicons.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   final String chatId;
@@ -166,15 +167,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         backgroundColor: Colors.white,
         title: UserChatProfile(widget: widget),
         actions: [
-          // audio call
-          actionButton(
-            false,
-            widget.otherUser.uid!,
-            widget.otherUser.name!,
-            ref,
-            widget.chatId,
-          ),
-          SizedBox(width: 8),
           // video call
           actionButton(
             true,
@@ -184,6 +176,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             widget.chatId,
           ),
           SizedBox(width: 10),
+          // audio call
+          actionButton(
+            false,
+            widget.otherUser.uid!,
+            widget.otherUser.name!,
+            ref,
+            widget.chatId,
+          ),
+          SizedBox(width: 2),
           // popup menu -> unfriend option
           PopupMenuButton(
             onSelected: (value) async {
@@ -363,24 +364,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           // message input bar
           Container(
             padding: EdgeInsets.only(top: 5, right: 10, left: 10, bottom: 15),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  blurRadius: 4,
-                  spreadRadius: 1,
-                  offset: Offset(0, -1),
-                  color: Colors.grey.withAlpha(100),
-                ),
-              ],
-            ),
+            decoration: BoxDecoration(color: Colors.white),
             child: Row(
               children: [
                 // image picker button
                 IconButton(
                   onPressed: _isUploadingImage ? null : _showImageOptions,
                   icon: Icon(
-                    Icons.image,
+                    Ionicons.image,
                     size: 30,
                     color: _isUploadingImage ? Colors.grey : Colors.blue,
                   ),
@@ -416,6 +407,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   mini: true,
                   elevation: 0,
                   backgroundColor: Colors.grey.shade300,
+                  shape: CircleBorder(),
                   child: Padding(
                     padding: const EdgeInsets.all(4.0),
                     child: _isUploadingImage
@@ -424,7 +416,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             width: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : Icon(Icons.send, color: Colors.blueAccent, size: 27),
+                        : Icon(
+                            Ionicons.send,
+                            color: Colors.blueAccent,
+                            size: 23,
+                          ),
                   ),
                 ),
               ],

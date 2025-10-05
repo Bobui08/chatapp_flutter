@@ -55,5 +55,6 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8")
     implementation("androidx.multidex:multidex:2.0.1")
     implementation ("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.24")
+    implementation ("com.facebook.android:facebook-android-sdk:18.0.0")
 }
 
