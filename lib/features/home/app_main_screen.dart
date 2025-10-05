@@ -58,13 +58,13 @@ class _AppMainScreenState extends State<AppMainScreen> {
         padding: const EdgeInsets.only(bottom: 0.0),
         child: ClipRRect(
           borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(20),
-            topRight: Radius.circular(20),
+            topLeft: Radius.circular(35),
+            topRight: Radius.circular(35),
           ),
           child: Container(
             height: 100,
             decoration: BoxDecoration(
-              color: Color(0xFF01a985),
+              color: Color(0xFF1E252D),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black12,
