@@ -119,7 +119,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
 
     // auto scroll bottom when new message arrives
-    WidgetsBinding.instance.addPersistentFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           0.0,
@@ -172,7 +172,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             true,
             widget.otherUser.uid!,
             widget.otherUser.name!,
-            ref,
             widget.chatId,
           ),
           SizedBox(width: 10),
@@ -181,7 +180,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             false,
             widget.otherUser.uid!,
             widget.otherUser.name!,
-            ref,
             widget.chatId,
           ),
           SizedBox(width: 2),

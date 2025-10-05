@@ -19,6 +19,19 @@ class CallHistory extends StatelessWidget {
     required this.isVideo,
   });
 
+  String _formatDuration(int? seconds) {
+    if (seconds == null || seconds == 0) return '';
+
+    final minutes = seconds ~/ 60;
+    final remainingSeconds = seconds % 60;
+
+    if (minutes > 0) {
+      return '${minutes}m ${remainingSeconds}s';
+    } else {
+      return '${seconds}s';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -54,30 +67,102 @@ class CallHistory extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  isVideo ? Icons.videocam : Icons.call,
-                  color: Colors.green,
+                // Call icon with gradient background
+                Container(
+                  padding: EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: isMissed
+                          ? [Colors.red.shade300, Colors.red.shade400]
+                          : [Colors.green.shade300, Colors.green.shade500],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: (isMissed ? Colors.red : Colors.green)
+                            .withValues(alpha: 0.3),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    isVideo ? Icons.videocam : Icons.call,
+                    color: Colors.white,
+                    size: 18,
+                  ),
                 ),
-                SizedBox(width: 6),
+                SizedBox(width: 10),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Call type text
                     Text(
                       isMissed
-                          ? (isMe ? 'Call not answered' : 'Miss call')
+                          ? (isMe ? 'Call not answered' : 'Missed call')
                           : "${isVideo ? 'Video' : 'Audio'} call",
                       style: TextStyle(
-                        color: Colors.green,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        color: isMissed
+                            ? Colors.red.shade700
+                            : Colors.green.shade700,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    Text(
-                      formateMessageTime(message.timestamp),
-                      style: TextStyle(
-                        color: Colors.green.withValues(alpha: 0.7),
-                        fontSize: 10,
-                      ),
+                    SizedBox(height: 2),
+                    // Duration and time row
+                    Row(
+                      children: [
+                        // Duration chip (only show if call was answered)
+                        if (!isMissed &&
+                            message.callDuration != null &&
+                            message.callDuration! > 0) ...[
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: Colors.green.shade200,
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.timer_outlined,
+                                  size: 11,
+                                  color: Colors.green.shade600,
+                                ),
+                                SizedBox(width: 3),
+                                Text(
+                                  _formatDuration(message.callDuration),
+                                  style: TextStyle(
+                                    color: Colors.green.shade700,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(width: 6),
+                        ],
+                        // Time
+                        Text(
+                          formateMessageTime(message.timestamp),
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

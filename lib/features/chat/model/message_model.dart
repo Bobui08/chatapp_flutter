@@ -11,6 +11,7 @@ class MessageModel {
   final String? imageUrl;
   final String? callType;
   final String? callStatus;
+  final int? callDuration; // Duration in seconds
 
   MessageModel({
     required this.messageId,
@@ -23,6 +24,7 @@ class MessageModel {
     this.imageUrl,
     this.callType,
     this.callStatus,
+    this.callDuration,
   });
 
   factory MessageModel.fromMap(Map<String, dynamic> data) {
@@ -46,6 +48,7 @@ class MessageModel {
       imageUrl: data['imageUrl'],
       callType: data['callType'],
       callStatus: data['callStatus'],
+      callDuration: data['callDuration'],
     );
   }
 
@@ -61,6 +64,7 @@ class MessageModel {
       'imageUrl': imageUrl,
       'callType': callType,
       'callStatus': callStatus,
+      'callDuration': callDuration,
     };
   }
 }

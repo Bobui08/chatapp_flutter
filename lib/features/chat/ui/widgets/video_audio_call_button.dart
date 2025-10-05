@@ -1,6 +1,5 @@
-import 'package:chatapp_flutter/common/providers/app_provider.dart';
+import 'package:chatapp_flutter/main.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ionicons/ionicons.dart';
 import 'package:zego_uikit/zego_uikit.dart';
 import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
@@ -9,7 +8,6 @@ ZegoSendCallInvitationButton actionButton(
   bool isVideo,
   String receiverId,
   String receiverName,
-  WidgetRef ref,
   String chatId,
 ) => ZegoSendCallInvitationButton(
   iconSize: Size(30, 30),
@@ -27,11 +25,8 @@ ZegoSendCallInvitationButton actionButton(
     ),
   ),
   onPressed: (code, message, errorInvitees) {
-    final chatService = ref.read(chatServiceProvider);
-    chatService.addCallHistory(
-      chatId: chatId,
-      isVideoCall: isVideo,
-      callStatus: '_',
-    );
+    // Set current chat ID for duration tracking
+    setCurrentChatId(chatId);
+    // Note: Call history will be saved automatically when call ends (in onCallEnd)
   },
 );

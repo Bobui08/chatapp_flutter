@@ -394,8 +394,17 @@ class ChatService {
     int? duration,
   }) async {
     try {
+      print('📞 [ChatService] addCallHistory called:');
+      print('   chatId: $chatId');
+      print('   isVideoCall: $isVideoCall');
+      print('   callStatus: $callStatus');
+      print('   duration: $duration');
+
       final currenUser = _auth.currentUser!;
       final messageId = _firestore.collection('messages').doc().id;
+
+      print('   messageId: $messageId');
+      print('   senderId: ${currenUser.uid}');
 
       await _firestore.collection('messages').doc(messageId).set({
         'messageId': messageId,
@@ -408,10 +417,13 @@ class ChatService {
         'readBy': {},
         'callType': isVideoCall ? 'video' : 'audio',
         'callStatus': callStatus,
+        'callDuration': duration ?? 0, // Duration in seconds
       });
 
+      print('✅ [ChatService] Firestore write completed!');
       return 'success';
     } catch (e) {
+      print('❌ [ChatService] Error: $e');
       return e.toString();
     }
   }
