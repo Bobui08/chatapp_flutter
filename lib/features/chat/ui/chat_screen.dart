@@ -869,7 +869,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _sendAudioMessage(String audioPath) async {
     // Save duration before it gets reset
     final int savedDuration = _recordingDuration.value;
-    debugPrint('🎤 Sending audio message: duration=$savedDuration seconds');
 
     // Create a temporary message ID for optimistic update
     final currentUser = FirebaseAuth.instance.currentUser!;
@@ -907,7 +906,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     try {
       final File audioFile = File(audioPath);
-      debugPrint('📁 Audio file size: ${await audioFile.length()} bytes');
 
       final chatService = ref.read(chatServiceProvider);
       final result = await chatService.sendAudioWithUpload(
@@ -916,15 +914,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         audioDuration: savedDuration,
       );
 
-      debugPrint('📤 Upload result: $result');
-
       if (result == 'success') {
-        debugPrint('✅ Audio message sent successfully!');
         // Clear all pending messages after successful upload
         // Firestore stream will show the real message
         _pendingMessages.value = [];
       } else {
-        debugPrint('❌ Failed to send audio: $result');
         // Remove pending message on failure
         _pendingMessages.value = _pendingMessages.value
             .where((msg) => msg.messageId != tempMessageId)

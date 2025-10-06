@@ -299,8 +299,6 @@ class ChatService {
           '${DateTime.now().millisecondsSinceEpoch}_${currentUser.uid}.jpg';
       final filePath = '$chatId/$fileName';
 
-      print('Uploading chat image to Supabase: $filePath');
-
       // Upload to Supabase Storage
       final publicUrl = await SupabaseService.uploadFile(
         bucket: 'chat_images',
@@ -312,7 +310,6 @@ class ChatService {
         throw Exception('Failed to upload image to Supabase');
       }
 
-      print('Chat image uploaded successfully. URL: $publicUrl');
       return publicUrl;
     } catch (e) {
       print('Error uploading image: $e');
@@ -395,8 +392,6 @@ class ChatService {
           '${DateTime.now().millisecondsSinceEpoch}_${currentUser.uid}.m4a';
       final filePath = '$chatId/$fileName';
 
-      print('Uploading audio to Supabase: $filePath');
-
       // Upload to Supabase Storage
       final publicUrl = await SupabaseService.uploadFile(
         bucket: 'voice_messages',
@@ -408,7 +403,6 @@ class ChatService {
         throw Exception('Failed to upload audio to Supabase');
       }
 
-      print('Audio uploaded successfully. URL: $publicUrl');
       return publicUrl;
     } catch (e) {
       print('Error uploading audio: $e');
@@ -492,17 +486,8 @@ class ChatService {
     int? duration,
   }) async {
     try {
-      print('📞 [ChatService] addCallHistory called:');
-      print('   chatId: $chatId');
-      print('   isVideoCall: $isVideoCall');
-      print('   callStatus: $callStatus');
-      print('   duration: $duration');
-
       final currenUser = _auth.currentUser!;
       final messageId = _firestore.collection('messages').doc().id;
-
-      print('   messageId: $messageId');
-      print('   senderId: ${currenUser.uid}');
 
       await _firestore.collection('messages').doc(messageId).set({
         'messageId': messageId,
@@ -518,10 +503,8 @@ class ChatService {
         'callDuration': duration ?? 0, // Duration in seconds
       });
 
-      print('✅ [ChatService] Firestore write completed!');
       return 'success';
     } catch (e) {
-      print('❌ [ChatService] Error: $e');
       return e.toString();
     }
   }
@@ -552,27 +535,16 @@ class ChatService {
         return data['senderId'] != currentUser.uid;
       }).toList();
 
-      print(
-        '📖 Marking ${messagesToUpdate.length} messages as read for user ${currentUser.uid}',
-      );
-
       for (var doc in messagesToUpdate) {
-        final data = doc.data();
-        print(
-          '  - Message ${doc.id}: senderId=${data['senderId']}, readBy=${data['readBy']}',
-        );
         batch.update(doc.reference, {
           'readBy.${currentUser.uid}': FieldValue.serverTimestamp(),
         });
       }
 
       await batch.commit();
-      print('✅ Successfully marked messages as read');
       // clear all caches
       _chatsCache.clear();
-    } catch (e) {
-      print('❌ Error marking messages as read: $e');
-    }
+    } catch (e) {}
   }
 
   // -----------TYPING INDICATOR-----------
