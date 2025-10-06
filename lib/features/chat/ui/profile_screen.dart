@@ -4,6 +4,7 @@ import 'package:chatapp_flutter/features/auth/services/google_auth_service.dart'
 import 'package:chatapp_flutter/features/auth/ui/login_screen.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_list_provider.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_profile_provider.dart';
+import 'package:chatapp_flutter/features/qr/ui/my_qr_screen.dart';
 import 'package:chatapp_flutter/utils/navigation_helper.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -193,6 +194,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
             actions: [
+              IconButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => MyQRScreen()),
+                  );
+                },
+                tooltip: "My QR Code",
+                icon: Icon(Icons.qr_code_scanner_outlined, color: Colors.white),
+              ),
               IconButton(
                 onPressed: () => profileNotifier.refreshUserData(),
                 tooltip: "Refresh Profile",
