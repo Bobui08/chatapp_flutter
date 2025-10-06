@@ -12,6 +12,8 @@ class MessageModel {
   final String? callType;
   final String? callStatus;
   final int? callDuration; // Duration in seconds
+  final String? audioUrl; // URL for audio messages
+  final int? audioDuration; // Audio duration in seconds
 
   MessageModel({
     required this.messageId,
@@ -25,6 +27,8 @@ class MessageModel {
     this.callType,
     this.callStatus,
     this.callDuration,
+    this.audioUrl,
+    this.audioDuration,
   });
 
   factory MessageModel.fromMap(Map<String, dynamic> data) {
@@ -49,6 +53,8 @@ class MessageModel {
       callType: data['callType'],
       callStatus: data['callStatus'],
       callDuration: data['callDuration'],
+      audioUrl: data['audioUrl'],
+      audioDuration: data['audioDuration'],
     );
   }
 
@@ -65,6 +71,8 @@ class MessageModel {
       'callType': callType,
       'callStatus': callStatus,
       'callDuration': callDuration,
+      'audioUrl': audioUrl,
+      'audioDuration': audioDuration,
     };
   }
 }

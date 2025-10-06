@@ -239,7 +239,8 @@ class ChatService {
     if (lastDocument != null) {
       query = query.startAfterDocument(lastDocument);
     }
-    return query.snapshots().map((snapshot) {
+    // Use includeMetadataChanges to get updates immediately
+    return query.snapshots(includeMetadataChanges: true).map((snapshot) {
       return snapshot.docs
           .map(
             (doc) => MessageModel.fromMap(doc.data() as Map<String, dynamic>),
@@ -381,6 +382,103 @@ class ChatService {
 
       // send image message
       return await sendImageMessage(chatId, imageUrl, caption);
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  // -----------AUDIO MESSAGES-----------
+  Future<String> uploadAudio(File audioFile, String chatId) async {
+    try {
+      final currentUser = _auth.currentUser!;
+      final fileName =
+          '${DateTime.now().millisecondsSinceEpoch}_${currentUser.uid}.m4a';
+      final filePath = '$chatId/$fileName';
+
+      print('Uploading audio to Supabase: $filePath');
+
+      // Upload to Supabase Storage
+      final publicUrl = await SupabaseService.uploadFile(
+        bucket: 'voice_messages',
+        path: filePath,
+        file: audioFile,
+      );
+
+      if (publicUrl == null || publicUrl.isEmpty) {
+        throw Exception('Failed to upload audio to Supabase');
+      }
+
+      print('Audio uploaded successfully. URL: $publicUrl');
+      return publicUrl;
+    } catch (e) {
+      print('Error uploading audio: $e');
+      return '';
+    }
+  }
+
+  // send audio message
+  Future<String> sendAudioMessage(
+    String chatId,
+    String audioUrl,
+    int audioDuration,
+  ) async {
+    try {
+      final currentUser = _auth.currentUser!;
+      final messageId = _firestore.collection('messages').doc().id;
+      final batch = _firestore.batch();
+
+      // create audio message
+      batch.set(_firestore.collection('messages').doc(messageId), {
+        'messageId': messageId,
+        'chatId': chatId,
+        'senderId': currentUser.uid,
+        'senderName': currentUser.displayName ?? 'user',
+        'message': '🎤 Voice message',
+        'timestamp': FieldValue.serverTimestamp(),
+        'type': 'audio',
+        'readBy': {},
+        'audioUrl': audioUrl,
+        'audioDuration': audioDuration,
+      });
+
+      // update chat with last message
+      final chatDoc = await _firestore.collection('chats').doc(chatId).get();
+      if (!chatDoc.exists) return 'Chat not found';
+      final chatData = chatDoc.data()!;
+      final participants = List<String>.from(chatData['participants']);
+      final otherUserId = participants.firstWhere(
+        (id) => id != currentUser.uid,
+      );
+
+      batch.update(_firestore.collection('chats').doc(chatId), {
+        'lastMessage': '🎤 Voice message',
+        'lastMessageTime': FieldValue.serverTimestamp(),
+        'lastSenderId': currentUser.uid,
+        'unreadCount.${otherUserId}': FieldValue.increment(1),
+        'unreadCount.${currentUser.uid}': 0,
+      });
+
+      await batch.commit();
+      return 'success';
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<String> sendAudioWithUpload({
+    required String chatId,
+    required File audioFile,
+    required int audioDuration,
+  }) async {
+    try {
+      //  upload audio first
+      final audioUrl = await uploadAudio(audioFile, chatId);
+      if (audioUrl.isEmpty) {
+        return 'Failed to upload audio';
+      }
+
+      // send audio message
+      return await sendAudioMessage(chatId, audioUrl, audioDuration);
     } catch (e) {
       return e.toString();
     }

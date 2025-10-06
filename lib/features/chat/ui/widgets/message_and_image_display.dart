@@ -1,5 +1,6 @@
 import 'package:chatapp_flutter/features/chat/model/message_model.dart';
 import 'package:chatapp_flutter/features/chat/ui/chat_screen.dart';
+import 'package:chatapp_flutter/features/chat/ui/widgets/audio_message_widget.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/image_full_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/message_status_icon.dart';
 import 'package:chatapp_flutter/utils/time_format.dart';
@@ -67,8 +68,17 @@ class MessageAndImageDisplay extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Audio message display
+                  if (message.type == 'audio') ...[
+                    AudioMessageWidget(
+                      audioUrl: message.audioUrl ?? '',
+                      audioDuration: message.audioDuration ?? 0,
+                      isMe: isMe,
+                    ),
+                  ]
                   // image display
-                  if (message.type == 'image' && message.imageUrl != null) ...[
+                  else if (message.type == 'image' &&
+                      message.imageUrl != null) ...[
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: GestureDetector(
@@ -116,10 +126,9 @@ class MessageAndImageDisplay extends StatelessWidget {
                       ),
                     ),
                     if (message.message.isNotEmpty) const SizedBox(height: 8),
-                  ],
-
+                  ]
                   // Text message (for regular messages or image captions)
-                  if (message.message.isNotEmpty)
+                  else if (message.message.isNotEmpty)
                     Text(
                       message.message,
                       style: TextStyle(
