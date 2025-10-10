@@ -22,12 +22,13 @@ final navigatorKey = GlobalKey<NavigatorState>();
 /// Global variable to track call duration
 int _currentCallDuration = 0;
 String _currentChatId = '';
+bool _isVideoCall = false;
 
-/// Function to set current chat ID before starting a call
-void setCurrentChatId(String chatId) {
+/// Function to set current chat ID and type before starting a call
+void setCurrentChatId(String chatId, {bool isVideo = false}) {
   _currentChatId = chatId;
   _currentCallDuration = 0; // Reset duration
-  print('🔵 [CALL] Set chatId: $chatId');
+  _isVideoCall = isVideo;
 }
 
 void main() async {
@@ -49,7 +50,34 @@ void main() async {
         userID: userId,
         userName: userName,
         plugins: [ZegoUIKitSignalingPlugin()],
-        invitationEvents: ZegoUIKitPrebuiltCallInvitationEvents(),
+        invitationEvents: ZegoUIKitPrebuiltCallInvitationEvents(
+          onOutgoingCallCancelButtonPressed: () async {
+            // Save call history when user cancels the call
+            if (_currentChatId.isNotEmpty) {
+              try {
+                final chatService = ChatService();
+                await chatService.addCallHistory(
+                  chatId: _currentChatId,
+                  isVideoCall: _isVideoCall,
+                  callStatus: 'cancelled',
+                  duration: 0,
+                );
+              } catch (e) {
+                // Error saving cancelled call history
+              }
+            }
+            // Reset
+            _currentCallDuration = 0;
+            _currentChatId = '';
+            _isVideoCall = false;
+          },
+          onIncomingCallDeclineButtonPressed: () async {
+            // Optionally save declined call history
+          },
+          onIncomingCallTimeout: (String callID, ZegoCallUser caller) async {
+            // Optionally save missed call history
+          },
+        ),
         requireConfig: (ZegoCallInvitationData data) {
           var config = (data.invitees.length > 1)
               ? ZegoCallType.videoCall == data.type
@@ -64,48 +92,40 @@ void main() async {
           config.duration.onDurationUpdate = (Duration duration) {
             // Save duration to global variable (updated every second)
             _currentCallDuration = duration.inSeconds;
-            print('⏱️ [CALL] Duration update: ${duration.inSeconds}s');
           };
 
           return config;
         },
         events: ZegoUIKitPrebuiltCallEvents(
-          onCallEnd: (ZegoCallEndEvent event, VoidCallback defaultAction) async {
-            print(
-              '🔴 [CALL] Call ended. ChatId: $_currentChatId, Duration: $_currentCallDuration',
-            );
+          onCallEnd:
+              (ZegoCallEndEvent event, VoidCallback defaultAction) async {
+                // Save call history with duration when call ends
+                if (_currentChatId.isNotEmpty && _currentCallDuration > 0) {
+                  try {
+                    final chatService = ChatService();
+                    await chatService.addCallHistory(
+                      chatId: _currentChatId,
+                      isVideoCall:
+                          event.invitationData?.type == ZegoCallType.videoCall,
+                      callStatus: 'answered',
+                      duration: _currentCallDuration,
+                    );
+                  } catch (e) {
+                    // Error saving call history
+                  }
+                }
 
-            // Save call history with duration when call ends
-            if (_currentChatId.isNotEmpty && _currentCallDuration > 0) {
-              try {
-                final chatService = ChatService();
-                print('💾 [CALL] Saving call history...');
-                await chatService.addCallHistory(
-                  chatId: _currentChatId,
-                  isVideoCall:
-                      event.invitationData?.type == ZegoCallType.videoCall,
-                  callStatus: 'answered',
-                  duration: _currentCallDuration,
-                );
-                print('✅ [CALL] Call history saved successfully!');
-              } catch (e) {
-                print('❌ [CALL] Error saving call history: $e');
-              }
-            } else {
-              print('⚠️ [CALL] Not saving: chatId empty or duration = 0');
-            }
+                // Reset duration
+                _currentCallDuration = 0;
+                _currentChatId = '';
 
-            // Reset duration
-            _currentCallDuration = 0;
-            _currentChatId = '';
-
-            // Call default action
-            defaultAction();
-          },
+                // Call default action
+                defaultAction();
+              },
         ),
       )
       .catchError((error, stackTrace) {
-        print('Error initializing Zego: $error');
+        // Error initializing Zego
       });
   runApp(ProviderScope(child: MyApp(navigatorKey: navigatorKey)));
 }

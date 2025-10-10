@@ -280,7 +280,7 @@ class ChatService {
         'lastMessage': message,
         'lastMessageTime': FieldValue.serverTimestamp(),
         'lastSenderId': currentUser.uid,
-        'unreadCount.${otherUserId}': FieldValue.increment(1),
+        'unreadCount.$otherUserId': FieldValue.increment(1),
         'unreadCount.${currentUser.uid}': 0,
       });
 
@@ -354,7 +354,7 @@ class ChatService {
         'lastMessage': caption?.isNotEmpty == true ? caption! : '📸Photo',
         'lastMessageTime': FieldValue.serverTimestamp(),
         'lastSenderId': currentUser.uid,
-        'unreadCount.${otherUserId}': FieldValue.increment(1),
+        'unreadCount.$otherUserId': FieldValue.increment(1),
         'unreadCount.${currentUser.uid}': 0,
       });
 
@@ -448,7 +448,7 @@ class ChatService {
         'lastMessage': '🎤 Voice message',
         'lastMessageTime': FieldValue.serverTimestamp(),
         'lastSenderId': currentUser.uid,
-        'unreadCount.${otherUserId}': FieldValue.increment(1),
+        'unreadCount.$otherUserId': FieldValue.increment(1),
         'unreadCount.${currentUser.uid}': 0,
       });
 
@@ -552,7 +552,7 @@ class ChatService {
     return _firestore.collection('chats').doc(chatId).snapshots().map((doc) {
       if (!doc.exists) return <String, bool>{};
 
-      final data = doc.data() as Map<String, dynamic>? ?? {};
+      final data = doc.data() ?? {};
       final typing = data['typing'] as Map<String, dynamic>? ?? {};
       final typingTimestamp =
           data['typingTimestamp'] as Map<String, dynamic>? ?? {};

@@ -9,8 +9,7 @@ import 'package:chatapp_flutter/features/chat/providers/story_provider.dart';
 class StoryViewScreen extends ConsumerStatefulWidget {
   final UserStories userStories;
 
-  const StoryViewScreen({Key? key, required this.userStories})
-    : super(key: key);
+  const StoryViewScreen({super.key, required this.userStories});
 
   @override
   ConsumerState<StoryViewScreen> createState() => _StoryViewScreenState();
@@ -277,7 +276,7 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
       }
     } else {
       // Image
-      return Container(
+      return SizedBox(
         width: double.infinity,
         height: double.infinity,
         child: Image.network(

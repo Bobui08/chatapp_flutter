@@ -10,7 +10,7 @@ import 'package:path/path.dart' as path;
 import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
 
 class AddStoryScreen extends ConsumerStatefulWidget {
-  const AddStoryScreen({Key? key}) : super(key: key);
+  const AddStoryScreen({super.key});
 
   @override
   ConsumerState<AddStoryScreen> createState() => _AddStoryScreenState();

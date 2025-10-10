@@ -1,5 +1,5 @@
 import 'package:chatapp_flutter/features/chat/model/message_model.dart';
-import 'package:chatapp_flutter/features/chat/ui/chat_screen.dart';
+import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/audio_message_widget.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/image_full_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/message_status_icon.dart';
@@ -8,13 +8,13 @@ import 'package:flutter/material.dart';
 
 class MessageAndImageDisplay extends StatelessWidget {
   final bool isMe;
-  final ChatScreen widget;
+  final UserModel otherUser;
   final MessageModel message;
 
   const MessageAndImageDisplay({
     super.key,
     required this.isMe,
-    required this.widget,
+    required this.otherUser,
     required this.message,
   });
 
@@ -29,19 +29,18 @@ class MessageAndImageDisplay extends StatelessWidget {
         children: [
           if (!isMe) ...[
             CircleAvatar(
-              backgroundImage: widget.otherUser.photoURL != null
-                  ? NetworkImage(widget.otherUser.photoURL!)
+              backgroundImage: otherUser.photoURL != null
+                  ? NetworkImage(otherUser.photoURL!)
                   : null,
-              child: widget.otherUser.photoURL == null
+              child: otherUser.photoURL == null
                   ? Text(
-                      widget.otherUser.name != null &&
-                              widget.otherUser.name!.isNotEmpty
-                          ? widget.otherUser.name![0].toLowerCase()
+                      otherUser.name != null && otherUser.name!.isNotEmpty
+                          ? otherUser.name![0].toLowerCase()
                           : 'U',
                     )
                   : null,
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
           ],
           Flexible(
             child: Container(
@@ -152,12 +151,9 @@ class MessageAndImageDisplay extends StatelessWidget {
                           ),
                         ),
                         if (isMe) ...[
-                          SizedBox(width: 4),
+                          const SizedBox(width: 4),
                           // message status icon
-                          buildMessagesStatusIcon(
-                            message,
-                            widget.otherUser.uid!,
-                          ),
+                          buildMessagesStatusIcon(message, otherUser.uid!),
                         ],
                       ],
                     ),

@@ -72,10 +72,10 @@ class UserListTile extends ConsumerWidget {
     if (state.areFriends) {
       return MaterialButton(
         onPressed: () => _navigateToChat(context),
-        child: buttonName(Icons.chat, 'Chat'),
         color: Colors.green,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        child: buttonName(Icons.chat, 'Chat'),
       );
     }
     // current user sent the request -> show "Pending"

@@ -1,11 +1,11 @@
 import 'package:chatapp_flutter/features/chat/model/message_model.dart';
-import 'package:chatapp_flutter/features/chat/ui/chat_screen.dart';
+import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:chatapp_flutter/utils/time_format.dart';
 import 'package:flutter/material.dart';
 
 class CallHistory extends StatelessWidget {
   final bool isMe;
-  final ChatScreen widget;
+  final UserModel otherUser;
   final MessageModel message;
   final bool isMissed;
   final bool isVideo;
@@ -13,7 +13,7 @@ class CallHistory extends StatelessWidget {
   const CallHistory({
     super.key,
     required this.isMe,
-    required this.widget,
+    required this.otherUser,
     required this.message,
     required this.isMissed,
     required this.isVideo,
@@ -43,19 +43,18 @@ class CallHistory extends StatelessWidget {
         children: [
           if (!isMe) ...[
             CircleAvatar(
-              backgroundImage: widget.otherUser.photoURL != null
-                  ? NetworkImage(widget.otherUser.photoURL!)
+              backgroundImage: otherUser.photoURL != null
+                  ? NetworkImage(otherUser.photoURL!)
                   : null,
-              child: widget.otherUser.photoURL == null
+              child: otherUser.photoURL == null
                   ? Text(
-                      widget.otherUser.name != null &&
-                              widget.otherUser.name!.isNotEmpty
-                          ? widget.otherUser.name![0].toLowerCase()
+                      otherUser.name != null && otherUser.name!.isNotEmpty
+                          ? otherUser.name![0].toLowerCase()
                           : 'U',
                     )
                   : null,
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
           ],
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -101,7 +100,9 @@ class CallHistory extends StatelessWidget {
                     // Call type text
                     Text(
                       isMissed
-                          ? (isMe ? 'Call not answered' : 'Missed call')
+                          ? (isVideo
+                                ? 'Missed video call'
+                                : 'Missed voice call')
                           : "${isVideo ? 'Video' : 'Audio'} call",
                       style: TextStyle(
                         color: isMissed

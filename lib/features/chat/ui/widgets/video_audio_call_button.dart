@@ -25,8 +25,8 @@ ZegoSendCallInvitationButton actionButton(
     ),
   ),
   onPressed: (code, message, errorInvitees) {
-    // Set current chat ID for duration tracking
-    setCurrentChatId(chatId);
+    // Set current chat ID and call type for duration tracking
+    setCurrentChatId(chatId, isVideo: isVideo);
     // Note: Call history will be saved automatically when call ends (in onCallEnd)
   },
 );
