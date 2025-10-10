@@ -1,6 +1,6 @@
 import 'package:chatapp_flutter/features/chat/ui/chat_list_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/notification_screen.dart';
-import 'package:chatapp_flutter/features/chat/ui/profile_screen.dart';
+import 'package:chatapp_flutter/features/profile/ui/profile_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/user_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:ionicons/ionicons.dart';
