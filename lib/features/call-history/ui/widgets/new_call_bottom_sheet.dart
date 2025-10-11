@@ -1,6 +1,7 @@
 import 'package:chatapp_flutter/features/call-history/providers/call_history_provider.dart';
 import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:chatapp_flutter/utils/chat_id.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
@@ -20,7 +21,13 @@ class _NewCallBottomSheetState extends ConsumerState<NewCallBottomSheet> {
     final userId = user.uid;
     if (userId == null || userId.isEmpty) return;
 
-    final chatId = generateChatID(userId, '');
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
+
+    // Generate proper chatId with both user IDs
+    final chatId = generateChatID(currentUserId, userId);
+
+    // Set current chat ID for call history tracking
     setCurrentChatId(chatId, isVideo: isVideo);
 
     ZegoUIKitPrebuiltCallInvitationService().send(
