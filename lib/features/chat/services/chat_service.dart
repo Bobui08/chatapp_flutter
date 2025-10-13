@@ -37,26 +37,61 @@ class ChatService {
     return chatDoc.exists;
   }
 
-  // -----------UNFRIENDS USERS-----------
+  // -----------SOFT DELETE CHAT (for current user only)-----------
+  Future<String> softDeleteChat(String chatId) async {
+    try {
+      final currentUserId = _auth.currentUser!.uid;
+
+      // Update chat document to add current user to deletedBy array
+      await _firestore.collection('chats').doc(chatId).update({
+        'deletedBy': FieldValue.arrayUnion([currentUserId]),
+      });
+
+      return 'success';
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  // -----------RESTORE DELETED CHAT-----------
+  Future<String> restoreChat(String chatId) async {
+    try {
+      final currentUserId = _auth.currentUser!.uid;
+
+      // Remove current user from deletedBy array
+      await _firestore.collection('chats').doc(chatId).update({
+        'deletedBy': FieldValue.arrayRemove([currentUserId]),
+      });
+
+      return 'success';
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  // -----------HARD DELETE (UNFRIEND) - Keep this for unfriend feature-----------
   Future<String> unfriendUser(String chatId, String friendId) async {
     try {
       final batch = _firestore.batch();
+
       // delete friendship
       batch.delete(_firestore.collection('friendships').doc(chatId));
+
       // delete chat
       batch.delete(_firestore.collection('chats').doc(chatId));
 
       // delete all message in chat
-      await _firestore
+      final messagesSnapshot = await _firestore
           .collection('messages')
           .where('chatId', isEqualTo: chatId)
-          .get()
-          .then((snapshot) {
-            for (final doc in snapshot.docs) {
-              batch.delete(doc.reference);
-            }
-          });
+          .get();
+
+      for (final doc in messagesSnapshot.docs) {
+        batch.delete(doc.reference);
+      }
+
       await batch.commit();
+
       return 'success';
     } catch (e) {
       return e.toString();
@@ -212,16 +247,20 @@ class ChatService {
 
   Stream<List<ChatModel>> getUserChats() {
     if (_auth.currentUser == null) return Stream.value([]);
+    final currentUserId = _auth.currentUser!.uid;
+
     return _firestore
         .collection('chats')
-        .where('participants', arrayContains: _auth.currentUser!.uid)
+        .where('participants', arrayContains: currentUserId)
         // if you have user orderBy and where on same collection then you need to add a indexing
         .orderBy('lastMessageTime', descending: true)
         .limit(20)
         .snapshots()
         .map((snapshot) {
+          // Filter out chats that are soft-deleted by current user
           return snapshot.docs
               .map((doc) => ChatModel.fromMap(doc.data()))
+              .where((chat) => !chat.isDeletedBy(currentUserId))
               .toList();
         });
   }

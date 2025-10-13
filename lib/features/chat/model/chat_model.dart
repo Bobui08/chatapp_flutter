@@ -7,6 +7,7 @@ class ChatModel {
   final String lastSenderId;
   final DateTime lastMessageTime;
   final Map<String, int> unreadCount;
+  final List<String> deletedBy; // Track who deleted this chat
 
   ChatModel({
     required this.chatId,
@@ -15,6 +16,7 @@ class ChatModel {
     required this.lastSenderId,
     required this.lastMessageTime,
     required this.unreadCount,
+    this.deletedBy = const [], // Default: nobody deleted
   });
 
   factory ChatModel.fromMap(Map<String, dynamic> data) {
@@ -29,6 +31,7 @@ class ChatModel {
                 : DateTime.now())
           : DateTime.now(),
       unreadCount: Map<String, int>.from(data['unreadCount'] ?? {}),
+      deletedBy: List<String>.from(data['deletedBy'] ?? []),
     );
   }
 
@@ -40,6 +43,33 @@ class ChatModel {
       'lastSenderId': lastSenderId,
       'lastMessageTime': lastMessageTime,
       'unreadCount': unreadCount,
+      'deletedBy': deletedBy,
     };
+  }
+
+  // Helper method to check if deleted by a user
+  bool isDeletedBy(String userId) {
+    return deletedBy.contains(userId);
+  }
+
+  // Create a copy with updated deletedBy
+  ChatModel copyWith({
+    String? chatId,
+    List<String>? participants,
+    String? lastMessage,
+    String? lastSenderId,
+    DateTime? lastMessageTime,
+    Map<String, int>? unreadCount,
+    List<String>? deletedBy,
+  }) {
+    return ChatModel(
+      chatId: chatId ?? this.chatId,
+      participants: participants ?? this.participants,
+      lastMessage: lastMessage ?? this.lastMessage,
+      lastSenderId: lastSenderId ?? this.lastSenderId,
+      lastMessageTime: lastMessageTime ?? this.lastMessageTime,
+      unreadCount: unreadCount ?? this.unreadCount,
+      deletedBy: deletedBy ?? this.deletedBy,
+    );
   }
 }

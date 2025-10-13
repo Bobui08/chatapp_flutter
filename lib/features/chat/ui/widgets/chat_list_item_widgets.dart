@@ -99,7 +99,8 @@ class ChatListTile extends ConsumerWidget {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (BuildContext context) {
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
           title: const Text('Delete Chat'),
           content: Text(
@@ -110,11 +111,15 @@ class ChatListTile extends ConsumerWidget {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
               child: const Text('Cancel'),
             ),
             TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
               style: TextButton.styleFrom(foregroundColor: Colors.red),
               child: const Text('Delete'),
             ),
@@ -123,63 +128,31 @@ class ChatListTile extends ConsumerWidget {
       },
     );
 
-    if (confirmed == true && context.mounted) {
-      await _deleteChat(context, ref);
+    if (confirmed == true) {
+      await _deleteChat(ref);
+    } else {
+      print('Delete CANCELLED by user');
     }
   }
 
-  Future<void> _deleteChat(BuildContext context, WidgetRef ref) async {
+  Future<void> _deleteChat(WidgetRef ref) async {
     try {
-      // Show loading indicator
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Deleting chat...'),
-            duration: Duration(seconds: 1),
-          ),
-        );
-      }
-
       final chatService = ChatService();
-      final result = await chatService.unfriendUser(
-        chat.chatId,
-        otherUser.uid!,
-      );
+
+      final result = await chatService.softDeleteChat(chat.chatId);
 
       if (result == 'success') {
-        // Refresh the chats list
-        ref.invalidate(chatsProvider);
-
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Chat deleted successfully'),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 2),
-            ),
-          );
+        // Force refresh the provider
+        try {
+          ref.invalidate(chatsProvider);
+        } catch (e) {
+          print('Could not invalidate provider: $e');
         }
       } else {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to delete chat: $result'),
-              backgroundColor: Colors.red,
-              duration: const Duration(seconds: 2),
-            ),
-          );
-        }
+        print('FAILED: $result');
       }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
+      print('An error occurred while deleting the chat: $e');
     }
   }
 
@@ -197,7 +170,9 @@ class ChatListTile extends ConsumerWidget {
         extentRatio: 0.25,
         children: [
           SlidableAction(
-            onPressed: (context) => _showDeleteConfirmDialog(context, ref),
+            onPressed: (context) {
+              _showDeleteConfirmDialog(context, ref);
+            },
             backgroundColor: Colors.red,
             foregroundColor: Colors.white,
             icon: Icons.delete,
