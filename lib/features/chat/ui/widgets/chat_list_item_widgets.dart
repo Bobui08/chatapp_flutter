@@ -2,6 +2,7 @@ import 'package:chatapp_flutter/common/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/chat/model/chat_model.dart';
 import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_status_provider.dart';
+import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
 import 'package:chatapp_flutter/features/chat/ui/chat_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/empty_chat_state.dart';
 import 'package:chatapp_flutter/utils/get_other_users.dart';
@@ -10,6 +11,7 @@ import 'package:chatapp_flutter/utils/time_format.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 
 /// Chat list view with pull-to-refresh functionality
 class ChatListView extends ConsumerWidget {
@@ -91,6 +93,96 @@ class ChatListTile extends ConsumerWidget {
 
   const ChatListTile({super.key, required this.chat, required this.otherUser});
 
+  Future<void> _showDeleteConfirmDialog(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Delete Chat'),
+          content: Text(
+            'Are you sure you want to delete this chat with ${otherUser.name ?? otherUser.email}?',
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true && context.mounted) {
+      await _deleteChat(context, ref);
+    }
+  }
+
+  Future<void> _deleteChat(BuildContext context, WidgetRef ref) async {
+    try {
+      // Show loading indicator
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Deleting chat...'),
+            duration: Duration(seconds: 1),
+          ),
+        );
+      }
+
+      final chatService = ChatService();
+      final result = await chatService.unfriendUser(
+        chat.chatId,
+        otherUser.uid!,
+      );
+
+      if (result == 'success') {
+        // Refresh the chats list
+        ref.invalidate(chatsProvider);
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Chat deleted successfully'),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to delete chat: $result'),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentUserId = FirebaseAuth.instance.currentUser!.uid;
@@ -98,28 +190,45 @@ class ChatListTile extends ConsumerWidget {
     final shouldShowUnread =
         unreadCount > 0 && chat.lastSenderId != currentUserId;
 
-    return ListTile(
-      leading: _buildAvatar(ref),
-      title: Text(
-        otherUser.name ?? otherUser.email ?? 'User',
-        style: TextStyle(
-          fontWeight: shouldShowUnread ? FontWeight.bold : FontWeight.normal,
-        ),
+    return Slidable(
+      key: ValueKey(chat.chatId),
+      endActionPane: ActionPane(
+        motion: const DrawerMotion(),
+        extentRatio: 0.25,
+        children: [
+          SlidableAction(
+            onPressed: (context) => _showDeleteConfirmDialog(context, ref),
+            backgroundColor: Colors.red,
+            foregroundColor: Colors.white,
+            icon: Icons.delete,
+            label: 'Delete',
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ],
       ),
-      subtitle: Text(
-        chat.lastMessage.isNotEmpty
-            ? chat.lastMessage
-            : "You can now start to chat",
-        style: TextStyle(
-          fontWeight: shouldShowUnread ? FontWeight.bold : FontWeight.normal,
+      child: ListTile(
+        leading: _buildAvatar(ref),
+        title: Text(
+          otherUser.name ?? otherUser.email ?? 'User',
+          style: TextStyle(
+            fontWeight: shouldShowUnread ? FontWeight.bold : FontWeight.normal,
+          ),
         ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: _buildTrailing(shouldShowUnread, unreadCount),
-      onTap: () => NavigationHelper.push(
-        context,
-        ChatScreen(chatId: chat.chatId, otherUser: otherUser),
+        subtitle: Text(
+          chat.lastMessage.isNotEmpty
+              ? chat.lastMessage
+              : "You can now start to chat",
+          style: TextStyle(
+            fontWeight: shouldShowUnread ? FontWeight.bold : FontWeight.normal,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: _buildTrailing(shouldShowUnread, unreadCount),
+        onTap: () => NavigationHelper.push(
+          context,
+          ChatScreen(chatId: chat.chatId, otherUser: otherUser),
+        ),
       ),
     );
   }
