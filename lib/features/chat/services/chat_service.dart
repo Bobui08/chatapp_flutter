@@ -488,8 +488,10 @@ class ChatService {
     try {
       final currenUser = _auth.currentUser!;
       final messageId = _firestore.collection('messages').doc().id;
+      final batch = _firestore.batch();
 
-      await _firestore.collection('messages').doc(messageId).set({
+      // Create call history message
+      batch.set(_firestore.collection('messages').doc(messageId), {
         'messageId': messageId,
         'chatId': chatId,
         'senderId': currenUser.uid,
@@ -503,6 +505,28 @@ class ChatService {
         'callDuration': duration ?? 0, // Duration in seconds
       });
 
+      // Update chat with last message
+      final chatDoc = await _firestore.collection('chats').doc(chatId).get();
+      if (!chatDoc.exists) return 'Chat not found';
+
+      final chatData = chatDoc.data()!;
+      final participants = List<String>.from(chatData['participants']);
+      final otherUserId = participants.firstWhere(
+        (id) => id != currenUser.uid,
+        orElse: () => '',
+      );
+
+      if (otherUserId.isNotEmpty) {
+        batch.update(_firestore.collection('chats').doc(chatId), {
+          'lastMessage': isVideoCall ? '📹 Video call' : '📞 Audio call',
+          'lastMessageTime': FieldValue.serverTimestamp(),
+          'lastSenderId': currenUser.uid,
+          'unreadCount.$otherUserId': FieldValue.increment(1),
+          'unreadCount.${currenUser.uid}': 0,
+        });
+      }
+
+      await batch.commit();
       return 'success';
     } catch (e) {
       return e.toString();

@@ -69,3 +69,4 @@ final usersForCallProvider = StreamProvider<List<UserModel>>((ref) {
   final service = ref.watch(callHistoryServiceProvider);
   return service.getUsersForCall();
 });
+

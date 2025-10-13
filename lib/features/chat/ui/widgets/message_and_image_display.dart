@@ -124,9 +124,18 @@ class MessageAndImageDisplay extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (message.message.isNotEmpty) const SizedBox(height: 8),
+                    // Display caption if exists
+                    if (message.message.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        message.message,
+                        style: TextStyle(
+                          color: isMe ? Colors.white : Colors.black,
+                        ),
+                      ),
+                    ],
                   ]
-                  // Text message (for regular messages or image captions)
+                  // Text message (for regular messages)
                   else if (message.message.isNotEmpty)
                     Text(
                       message.message,

@@ -82,3 +82,4 @@ class CallHistoryModel {
   bool get isMissed => callStatus == 'missed' || callStatus == 'cancelled';
   bool get isVideoCall => callType == 'video';
 }
+
