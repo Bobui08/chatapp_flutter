@@ -1,8 +1,7 @@
 import 'package:chatapp_flutter/common/providers/app_provider.dart';
-import 'package:chatapp_flutter/features/chat/ui/widgets/chat_list_app_bar.dart';
-import 'package:chatapp_flutter/features/chat/ui/widgets/chat_list_view.dart';
-import 'package:chatapp_flutter/features/chat/ui/widgets/chat_search_bar.dart';
-import 'package:chatapp_flutter/features/chat/ui/widgets/stories_section.dart';
+import 'package:chatapp_flutter/features/chat/ui/widgets/chat_list_widgets.dart';
+import 'package:chatapp_flutter/features/chat/ui/widgets/chat_list_item_widgets.dart';
+import 'package:chatapp_flutter/features/chat/ui/widgets/story_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
