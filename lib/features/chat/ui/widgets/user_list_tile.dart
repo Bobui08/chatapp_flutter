@@ -3,10 +3,9 @@ import 'package:chatapp_flutter/features/chat/model/user_list_model.dart';
 import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_list_provider.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_status_provider.dart';
+import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
 import 'package:chatapp_flutter/features/chat/ui/chat_screen.dart';
-import 'package:chatapp_flutter/utils/chat_id.dart';
 import 'package:chatapp_flutter/utils/navigation_helper.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -191,10 +190,35 @@ class UserListTile extends ConsumerWidget {
 
   // Navigator to chat screen when "Chat button clicked"
   Future<void> _navigateToChat(BuildContext context) async {
-    final currentUserId = FirebaseAuth.instance.currentUser!.uid;
-    final chatId = generateChatID(currentUserId, user.uid!);
-    NavigationHelper.push(context, ChatScreen(chatId: chatId, otherUser: user));
-  }
+    try {
+      final chatService = ChatService();
 
-  // Generate unique chatId between Users
+      // Sử dụng getOrCreateNewConversation để tạo conversation mới nếu cái cũ đã bị soft delete
+      final chatId = await chatService.getOrCreateNewConversation(user.uid!);
+
+      if (chatId.isEmpty) {
+        if (context.mounted) {
+          showAppSnackbar(
+            context: context,
+            type: SnackbarType.error,
+            description: 'Failed to create conversation',
+          );
+        }
+        return;
+      }
+
+      NavigationHelper.push(
+        context,
+        ChatScreen(chatId: chatId, otherUser: user),
+      );
+    } catch (e) {
+      if (context.mounted) {
+        showAppSnackbar(
+          context: context,
+          type: SnackbarType.error,
+          description: 'Error: $e',
+        );
+      }
+    }
+  }
 }

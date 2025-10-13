@@ -69,6 +69,50 @@ class ChatService {
     }
   }
 
+  // -----------GET OR CREATE NEW CONVERSATION-----------
+  Future<String> getOrCreateNewConversation(String otherUserId) async {
+    try {
+      final currentUserId = _auth.currentUser!.uid;
+
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final newChatId = '${currentUserId}_${otherUserId}_$timestamp';
+
+      final existingChat = await _firestore
+          .collection('chats')
+          .where('participants', arrayContains: currentUserId)
+          .get();
+
+      for (var doc in existingChat.docs) {
+        final chatData = doc.data();
+        final participants = List<String>.from(chatData['participants']);
+        final deletedBy = List<String>.from(chatData['deletedBy'] ?? []);
+
+        if (participants.contains(otherUserId) &&
+            !deletedBy.contains(currentUserId)) {
+          // Đã có conversation active, return chatId cũ
+          return doc.id;
+        }
+      }
+
+      // Không có conversation active, tạo mới
+      await _firestore.collection('chats').doc(newChatId).set({
+        'chatId': newChatId,
+        'participants': [currentUserId, otherUserId],
+        'lastMessage': '',
+        'lastMessageTime': FieldValue.serverTimestamp(),
+        'lastSenderId': '',
+        'unreadCount': {currentUserId: 0, otherUserId: 0},
+        'deletedBy': [], // Rỗng - conversation mới
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      return newChatId;
+    } catch (e) {
+      print('Error creating new conversation: $e');
+      return '';
+    }
+  }
+
   // -----------HARD DELETE (UNFRIEND) - Keep this for unfriend feature-----------
   Future<String> unfriendUser(String chatId, String friendId) async {
     try {
@@ -292,13 +336,36 @@ class ChatService {
   Future<String> sendChatMessage(String chatId, String message) async {
     try {
       final currentUser = _auth.currentUser!;
+
+      // Kiểm tra xem conversation này có bị soft delete không
+      final chatDoc = await _firestore.collection('chats').doc(chatId).get();
+      if (!chatDoc.exists) return 'Chat not found';
+
+      final chatData = chatDoc.data()!;
+      final deletedBy = List<String>.from(chatData['deletedBy'] ?? []);
+      final participants = List<String>.from(chatData['participants']);
+
+      String activeChatId = chatId;
+
+      // Nếu conversation bị soft delete bởi user hiện tại
+      if (deletedBy.contains(currentUser.uid)) {
+        // Tìm otherUserId
+        final otherUserId = participants.firstWhere(
+          (id) => id != currentUser.uid,
+        );
+
+        // Tạo conversation mới
+        activeChatId = await getOrCreateNewConversation(otherUserId);
+        if (activeChatId.isEmpty) return 'Failed to create new conversation';
+      }
+
       final messageId = _firestore.collection('messages').doc().id;
       final batch = _firestore.batch();
 
       // user server timestamp for consistency across devices
       batch.set(_firestore.collection('messages').doc(messageId), {
         'messageId': messageId,
-        'chatId': chatId,
+        'chatId': activeChatId, // Sử dụng chatId mới nếu có
         'senderId': currentUser.uid,
         'senderName': currentUser.displayName ?? 'user',
         'message': message,
@@ -307,15 +374,21 @@ class ChatService {
         'readBy': {},
       });
 
-      final chatDoc = await _firestore.collection('chats').doc(chatId).get();
-      if (!chatDoc.exists) return 'Chat not found';
-      final chatData = chatDoc.data()!;
-      final participants = List<String>.from(chatData['participants']);
-      final otherUserId = participants.firstWhere(
+      final activeChatDoc = await _firestore
+          .collection('chats')
+          .doc(activeChatId)
+          .get();
+      if (!activeChatDoc.exists) return 'Active chat not found';
+
+      final activeChatData = activeChatDoc.data()!;
+      final activeParticipants = List<String>.from(
+        activeChatData['participants'],
+      );
+      final otherUserId = activeParticipants.firstWhere(
         (id) => id != currentUser.uid,
       );
 
-      batch.update(_firestore.collection('chats').doc(chatId), {
+      batch.update(_firestore.collection('chats').doc(activeChatId), {
         'lastMessage': message,
         'lastMessageTime': FieldValue.serverTimestamp(),
         'lastSenderId': currentUser.uid,

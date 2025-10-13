@@ -93,66 +93,53 @@ class ChatListTile extends ConsumerWidget {
 
   const ChatListTile({super.key, required this.chat, required this.otherUser});
 
-  Future<void> _showDeleteConfirmDialog(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: const Text('Delete Chat'),
-          content: Text(
-            'Are you sure you want to delete this chat with ${otherUser.name ?? otherUser.email}?',
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(false);
-              },
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(true);
-              },
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Delete'),
-            ),
-          ],
-        );
-      },
+  void _deleteWithUndo(BuildContext context, WidgetRef ref) async {
+    final chatService = ChatService();
+    bool isUndone = false;
+
+    // Ẩn chat khỏi UI ngay lập tức
+    ref.invalidate(chatsProvider);
+
+    // Hiển thị Undo Snackbar
+    final snackbar = SnackBar(
+      content: Text('Chat with ${otherUser.name ?? otherUser.email} deleted'),
+      duration: const Duration(seconds: 4),
+      backgroundColor: Colors.grey[800],
+      action: SnackBarAction(
+        label: 'UNDO',
+        textColor: Colors.yellow,
+        onPressed: () {
+          isUndone = true;
+          ref.invalidate(chatsProvider);
+          print('✅ Chat restored by user');
+        },
+      ),
     );
 
-    if (confirmed == true) {
-      await _deleteChat(ref);
-    } else {
-      print('Delete CANCELLED by user');
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(snackbar);
     }
-  }
 
-  Future<void> _deleteChat(WidgetRef ref) async {
-    try {
-      final chatService = ChatService();
+    await Future.delayed(const Duration(seconds: 4));
 
+    if (!isUndone) {
+      print('⏱️ 4 seconds passed, performing soft delete...');
       final result = await chatService.softDeleteChat(chat.chatId);
 
       if (result == 'success') {
-        // Force refresh the provider
+        print('✅ Soft delete completed');
+        // Refresh lại để đảm bảo UI đúng
         try {
           ref.invalidate(chatsProvider);
         } catch (e) {
-          print('Could not invalidate provider: $e');
+          print('Could not refresh after soft delete: $e');
         }
       } else {
-        print('FAILED: $result');
+        print('❌ Soft delete failed: $result');
+        ref.invalidate(chatsProvider);
       }
-    } catch (e) {
-      print('An error occurred while deleting the chat: $e');
+    } else {
+      print('✅ User pressed UNDO, chat not deleted');
     }
   }
 
@@ -171,7 +158,7 @@ class ChatListTile extends ConsumerWidget {
         children: [
           SlidableAction(
             onPressed: (context) {
-              _showDeleteConfirmDialog(context, ref);
+              _deleteWithUndo(context, ref);
             },
             backgroundColor: Colors.red,
             foregroundColor: Colors.white,
