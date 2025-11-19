@@ -82,9 +82,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
 
           // Content
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.all(16),
+          SliverPadding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 16,
+              bottom: MediaQuery.of(context).padding.bottom + 120,
+            ),
+            sliver: SliverToBoxAdapter(
               child: Column(
                 children: [
                   // Info Card
@@ -128,7 +133,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
                   // Logout Button
                   ProfileLogoutButton(profileNotifier: profileNotifier),
-                  SizedBox(height: 20),
                 ],
               ),
             ),

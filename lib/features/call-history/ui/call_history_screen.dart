@@ -96,6 +96,9 @@ class _CallHistoryScreenState extends ConsumerState<CallHistoryScreen> {
     final filteredCalls = ref.watch(filteredCallHistoryProvider);
     final selectionMode = ref.watch(selectionModeProvider);
     final selectedCalls = ref.watch(selectedCallsProvider);
+    
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
+    final fabBottomMargin = 30.0 + bottomPadding;
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
@@ -246,16 +249,12 @@ class _CallHistoryScreenState extends ConsumerState<CallHistoryScreen> {
       ),
       floatingActionButton: selectionMode
           ? null
-          : FloatingActionButton.extended(
-              onPressed: _showNewCallBottomSheet,
-              backgroundColor: Color(0xFF667eea),
-              icon: Icon(Icons.add_call, color: Colors.white),
-              label: Text(
-                'New Call',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
+          : Padding(
+              padding: EdgeInsets.only(bottom: fabBottomMargin),
+              child: FloatingActionButton(
+                onPressed: _showNewCallBottomSheet,
+                backgroundColor: Color(0xFF667eea),
+                child: Icon(Icons.add_call, color: Colors.white),
               ),
             ),
     );
