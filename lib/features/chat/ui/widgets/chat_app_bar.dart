@@ -146,10 +146,10 @@ class ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
       ),
       actions: [
         // video call
-        actionButton(true, otherUser.uid!, otherUser.name!, chatId),
+        actionButton(context, true, otherUser.uid!, otherUser.name!, chatId),
         const SizedBox(width: 10),
         // audio call
-        actionButton(false, otherUser.uid!, otherUser.name!, chatId),
+        actionButton(context, false, otherUser.uid!, otherUser.name!, chatId),
         const SizedBox(width: 2),
         // popup menu -> unfriend option
         PopupMenuButton(

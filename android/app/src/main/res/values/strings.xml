@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App Name -->
+    <string name="app_name">YonTalk</string>
+    
     <!-- Replace with your actual Facebook App ID -->
     <string name="facebook_app_id">891004723813212</string>
     <string name="fb_login_protocol_scheme">fb891004723813212</string>

@@ -1,11 +1,10 @@
 import 'package:chatapp_flutter/features/call-history/providers/call_history_provider.dart';
 import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/features/call/call_helper.dart';
 import 'package:chatapp_flutter/utils/chat_id.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
-import 'package:chatapp_flutter/main.dart';
 
 class NewCallBottomSheet extends ConsumerStatefulWidget {
   const NewCallBottomSheet({super.key});
@@ -17,25 +16,26 @@ class NewCallBottomSheet extends ConsumerStatefulWidget {
 class _NewCallBottomSheetState extends ConsumerState<NewCallBottomSheet> {
   String _searchQuery = '';
 
-  void _makeCall(UserModel user, bool isVideo) {
+  void _makeCall(UserModel user, bool isVideo) async {
     final userId = user.uid;
     if (userId == null || userId.isEmpty) return;
-
-    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-    if (currentUserId == null) return;
-
-    // Generate proper chatId with both user IDs
-    final chatId = generateChatID(currentUserId, userId);
-
-    // Set current chat ID for call history tracking
-    setCurrentChatId(chatId, isVideo: isVideo);
-
-    ZegoUIKitPrebuiltCallInvitationService().send(
-      invitees: [ZegoCallUser(userId, user.name ?? 'Unknown')],
-      isVideoCall: isVideo,
-    );
+    
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) return;
+    
+    final userName = currentUser.displayName ?? 'User';
+    
+    // Generate chatId for call history
+    final chatId = generateChatID(currentUser.uid, userId);
 
     Navigator.pop(context);
+    
+    await CallHelper.startCall(
+      context: context,
+      userName: userName,
+      isVideoCall: isVideo,
+      chatId: chatId,
+    );
   }
 
   @override

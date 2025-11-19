@@ -57,10 +57,6 @@ class _AppMainScreenState extends State<AppMainScreen> {
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.only(bottom: 0.0),
         child: ClipRRect(
-          // borderRadius: const BorderRadius.only(
-          //   topLeft: Radius.circular(35),
-          //   topRight: Radius.circular(35),
-          // ),
           child: Container(
             height: 100,
             decoration: BoxDecoration(

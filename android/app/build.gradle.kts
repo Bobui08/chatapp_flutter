@@ -6,6 +6,12 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+repositories {
+    google()
+    mavenCentral()
+    maven { url = uri("https://jitpack.io") }
+}
+
 android {
     namespace = "com.example.chatapp_flutter"
     compileSdk = flutter.compileSdkVersion

@@ -99,14 +99,25 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
 
       print("Uploading file to Supabase: $filePath");
 
-      final publicUrl = await SupabaseService.uploadFile(
+      // Try SDK method first (recommended)
+      String? publicUrl = await SupabaseService.uploadFileWithSDK(
         bucket: 'avatars',
         path: fileName,
         file: file,
       );
 
+      // Fallback to HTTP method if SDK fails
       if (publicUrl == null) {
-        throw Exception('Failed to upload image to Supabase');
+        print("SDK upload failed, trying HTTP method...");
+        publicUrl = await SupabaseService.uploadFile(
+          bucket: 'avatars',
+          path: fileName,
+          file: file,
+        );
+      }
+
+      if (publicUrl == null) {
+        throw Exception('Failed to upload image to Supabase. Please check bucket permissions.');
       }
 
       print("File uploaded successfully. URL: $publicUrl");
@@ -122,7 +133,10 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       return true;
     } catch (e) {
       print("Error uploading profile picture: $e");
-      state = state.copyWith(isUpLoading: false);
+      state = state.copyWith(
+        isUpLoading: false,
+        error: e.toString(),
+      );
       return false;
     }
   }

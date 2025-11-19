@@ -1,32 +1,32 @@
-import 'package:chatapp_flutter/main.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:ionicons/ionicons.dart';
-import 'package:zego_uikit/zego_uikit.dart';
-import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
+import 'package:chatapp_flutter/features/call/call_helper.dart';
 
-ZegoSendCallInvitationButton actionButton(
+Widget actionButton(
+  BuildContext context,
   bool isVideo,
   String receiverId,
   String receiverName,
   String chatId,
-) => ZegoSendCallInvitationButton(
-  iconSize: Size(30, 30),
-  buttonSize: Size(30, 30),
-  resourceID: 'zego_call',
-  invitees: [ZegoUIKitUser(id: receiverId, name: receiverName)],
-  isVideoCall: isVideo,
-  // clickableBackgroundColor: Colors.transparent,
-  // unclickableBackgroundColor: Colors.transparent,
-  icon: ButtonIcon(
+) {
+  final currentUser = FirebaseAuth.instance.currentUser;
+  final userName = currentUser?.displayName ?? 'User';
+  
+  return IconButton(
     icon: Icon(
       isVideo ? Ionicons.videocam_outline : Ionicons.call_outline,
       color: Colors.green,
       size: isVideo ? 25 : 22,
     ),
-  ),
-  onPressed: (code, message, errorInvitees) {
-    // Set current chat ID and call type for duration tracking
-    setCurrentChatId(chatId, isVideo: isVideo);
-    // Note: Call history will be saved automatically when call ends (in onCallEnd)
-  },
-);
+    onPressed: () async {
+      // Start the call
+      await CallHelper.startCall(
+        context: context,
+        userName: userName,
+        isVideoCall: isVideo,
+        chatId: chatId,
+      );
+    },
+  );
+}

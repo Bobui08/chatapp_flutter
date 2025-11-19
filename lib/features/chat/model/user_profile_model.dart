@@ -6,6 +6,7 @@ class ProfileState {
   final bool? isLoading;
   final bool? isUpLoading;
   final DateTime? createdAt;
+  final String? error;
 
   ProfileState({
     this.userId,
@@ -15,6 +16,7 @@ class ProfileState {
     this.isLoading = false,
     this.isUpLoading = false,
     this.createdAt,
+    this.error,
   });
 
   ProfileState copyWith({
@@ -25,6 +27,7 @@ class ProfileState {
     bool? isLoading,
     bool? isUpLoading,
     DateTime? createdAt,
+    String? error,
   }) {
     return ProfileState(
       userId: userId ?? this.userId,
@@ -34,6 +37,7 @@ class ProfileState {
       isLoading: isLoading ?? this.isLoading,
       isUpLoading: isUpLoading ?? this.isUpLoading,
       createdAt: createdAt ?? this.createdAt,
+      error: error,
     );
   }
 }
