@@ -18,13 +18,7 @@ class _AppMainScreenState extends State<AppMainScreen>
   int _currentIndex = 0;
   int _previousIndex = 0;
   late AnimationController _animationController;
-
-  final List<Widget> _screens = [
-    ChatListScreen(),
-    CallHistoryScreen(),
-    UserListScreen(),
-    ProfileScreen(),
-  ];
+  late final List<Widget> _screens;
 
   final List<IconData> _icons = [
     Ionicons.chatbubble_ellipses_outline,
@@ -40,6 +34,13 @@ class _AppMainScreenState extends State<AppMainScreen>
       duration: Duration(milliseconds: 400),
       vsync: this,
     );
+    
+    _screens = [
+      ChatListScreen(),
+      CallHistoryScreen(),
+      UserListScreen(),
+      ProfileScreen(),
+    ];
   }
 
   @override
@@ -81,7 +82,10 @@ class _AppMainScreenState extends State<AppMainScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens[_currentIndex],
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
+      ),
       backgroundColor: Colors.grey.shade50,
       extendBody: true,
       bottomNavigationBar: Container(
@@ -89,7 +93,7 @@ class _AppMainScreenState extends State<AppMainScreen>
         padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12),
         decoration: BoxDecoration(
           color: Color(0xFF2A3139),
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.3),
