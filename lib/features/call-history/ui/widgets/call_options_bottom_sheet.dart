@@ -1,11 +1,12 @@
 import 'package:chatapp_flutter/features/call-history/model/call_history_model.dart';
 import 'package:chatapp_flutter/features/call-history/providers/call_history_provider.dart';
-import 'package:chatapp_flutter/features/profile/ui/other_user_profile_screen.dart';
 import 'package:chatapp_flutter/features/call/call_helper.dart';
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:chatapp_flutter/utils/chat_id.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class CallOptionsBottomSheet extends ConsumerWidget {
   final CallHistoryModel call;
@@ -111,14 +112,8 @@ class CallOptionsBottomSheet extends ConsumerWidget {
             color: Colors.grey[700]!,
             onTap: () {
               if (call.otherUserId != null) {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        OtherUserProfileScreen(userId: call.otherUserId!),
-                  ),
-                );
+                context.pop();
+                context.push(Routes.otherUserProfile, extra: call.otherUserId!);
               }
             },
           ),

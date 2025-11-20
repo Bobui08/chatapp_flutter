@@ -1,11 +1,11 @@
 import 'package:chatapp_flutter/common/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/auth/services/google_auth_service.dart';
-import 'package:chatapp_flutter/features/auth/ui/login_screen.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_list_provider.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_profile_provider.dart';
-import 'package:chatapp_flutter/utils/navigation_helper.dart';
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class ProfileLogoutButton extends ConsumerWidget {
   final dynamic profileNotifier;
@@ -75,7 +75,7 @@ class ProfileLogoutButton extends ConsumerWidget {
               ref.invalidate(searchQueryProvider);
               ref.invalidate(chatsProvider);
               if (context.mounted) {
-                NavigationHelper.pushReplacement(context, UserLoginScreen());
+                context.go(Routes.login);
               }
             }
           },

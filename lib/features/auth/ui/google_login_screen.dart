@@ -1,8 +1,8 @@
 import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
 import 'package:chatapp_flutter/features/auth/services/auth_method.dart';
-import 'package:chatapp_flutter/features/home/app_main_screen.dart';
-import 'package:chatapp_flutter/utils/navigation_helper.dart';
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class GoogleLoginScreen extends StatefulWidget {
   const GoogleLoginScreen({super.key});
@@ -24,7 +24,7 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen> {
       if (userCredential != null) {
         if (!mounted) return;
         // navigate to home screen
-        NavigationHelper.pushReplacement(context, AppMainScreen());
+        context.go(Routes.main);
         print('Signed in with Google: ${userCredential.user?.email}');
       }
     } catch (e) {

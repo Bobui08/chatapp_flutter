@@ -5,10 +5,11 @@ import 'package:chatapp_flutter/features/profile/ui/widgets/profile_section_titl
 import 'package:chatapp_flutter/features/profile/ui/widgets/profile_settings_card.dart';
 import 'package:chatapp_flutter/features/profile/ui/widgets/profile_settings_tile.dart';
 import 'package:chatapp_flutter/features/profile/ui/widgets/profile_logout_button.dart';
-import 'package:chatapp_flutter/features/qr/ui/my_qr_screen.dart';
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -65,10 +66,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             actions: [
               IconButton(
                 onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => MyQRScreen()),
-                  );
+                  context.push(Routes.myQR);
                 },
                 tooltip: "My QR Code",
                 icon: Icon(Icons.qr_code_scanner_outlined, color: Colors.white),

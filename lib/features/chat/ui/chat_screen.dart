@@ -28,8 +28,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   bool _isUploadingImage = false;
   final FocusNode _textFieldFocusNode = FocusNode();
 
-  // Optimistic updates - pending messages that haven't been confirmed by Firestore yet
-  // Use ValueNotifier to avoid rebuilding entire screen
   final ValueNotifier<List<MessageModel>> _pendingMessages = ValueNotifier([]);
 
   // Image picker handler

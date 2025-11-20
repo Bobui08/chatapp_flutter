@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ionicons/ionicons.dart';
 
 class FanOutMenuController {
@@ -82,6 +84,18 @@ class _FanOutMenuState extends State<FanOutMenu>
 
   void _close() {
     _controller.reverse().then((_) => widget.onClose());
+  }
+
+  void _handleMenuItemTap(MenuItemData item) {
+    _close();
+    
+    // Navigate based on label
+    if (item.label == 'Scan QR') {
+      context.push(Routes.scanQR);
+    } else if (item.label == 'Share') {
+      context.push(Routes.myQR);
+    }
+    // TODO: Add navigation for other menu items
   }
 
   Widget _buildArcBackground() {
@@ -172,7 +186,7 @@ class _FanOutMenuState extends State<FanOutMenu>
           opacity: animation.value.clamp(0.0, 1.0),
           child: GestureDetector(
             onTap: () {
-              _close();
+              _handleMenuItemTap(item);
             },
             child: Container(
               width: 44,

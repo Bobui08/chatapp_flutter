@@ -1,16 +1,14 @@
 // ignore_for_file: use_build_context_synchronously
-import 'package:chatapp_flutter/features/home/app_main_screen.dart';
-import 'package:chatapp_flutter/utils/navigation_helper.dart';
 import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
 import 'package:chatapp_flutter/features/auth/services/auth_service.dart';
 import 'package:chatapp_flutter/features/auth/services/auth_method.dart';
 import 'package:chatapp_flutter/features/auth/services/facebook_auth_service.dart';
-import 'package:chatapp_flutter/features/auth/ui/signup_screen.dart';
 import 'package:chatapp_flutter/features/auth/ui/view_model/auth_form_provider.dart';
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 
 class UserLoginScreen extends ConsumerStatefulWidget {
   const UserLoginScreen({super.key});
@@ -32,7 +30,7 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
       if (!mounted) return;
       if (userCredential != null) {
         if (!mounted) return;
-        NavigationHelper.pushReplacement(context, AppMainScreen());
+        context.go(Routes.main);
       }
     } catch (e) {
       if (!mounted) return;
@@ -59,7 +57,7 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
       if (!mounted) return;
       if (userCredential != null) {
         if (!mounted) return;
-        NavigationHelper.pushReplacement(context, AppMainScreen());
+        context.go(Routes.main);
       }
     } catch (e) {
       if (!mounted) return;
@@ -90,8 +88,7 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
       );
       formNotifer.setLoading(false);
       if (res == "success") {
-        NavigationHelper.pushReplacement(context, AppMainScreen());
-        // mySnackBar(message: "Successful Login.", context: context);
+        context.go(Routes.main);
         showAppSnackbar(
           context: context,
           type: SnackbarType.success,
@@ -357,10 +354,7 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
                               ),
                               GestureDetector(
                                 onTap: () {
-                                  NavigationHelper.push(
-                                    context,
-                                    SignupScreen(),
-                                  );
+                                  context.push(Routes.signup);
                                 },
                                 child: const Text(
                                   'SignUp',

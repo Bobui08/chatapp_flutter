@@ -1,12 +1,11 @@
 import 'package:chatapp_flutter/features/chat/providers/story_provider.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_profile_provider.dart';
-import 'package:chatapp_flutter/features/chat/ui/add_story_screen.dart';
-import 'package:chatapp_flutter/features/chat/ui/story_view_screen.dart';
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:chatapp_flutter/utils/dashed_circle_border.dart';
-import 'package:chatapp_flutter/utils/navigation_helper.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 /// Horizontal stories section with add story button
 class StoriesSection extends ConsumerWidget {
@@ -42,10 +41,7 @@ class StoriesSection extends ConsumerWidget {
                 photoUrl: userStory.userPhotoUrl,
                 hasUnviewed: hasUnviewed,
                 onTap: () {
-                  NavigationHelper.push(
-                    context,
-                    StoryViewScreen(userStories: userStory),
-                  );
+                  context.push(Routes.storyView, extra: userStory);
                 },
               );
             },
@@ -75,7 +71,7 @@ class AddStoryButton extends ConsumerWidget {
 
     return GestureDetector(
       onTap: () {
-        NavigationHelper.push(context, AddStoryScreen());
+        context.push(Routes.addStory);
       },
       child: Container(
         margin: const EdgeInsets.only(right: 12),

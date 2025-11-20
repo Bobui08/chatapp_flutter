@@ -1,6 +1,6 @@
-import 'package:chatapp_flutter/features/chat/ui/request_screen.dart';
-import 'package:chatapp_flutter/utils/navigation_helper.dart';
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ionicons/ionicons.dart';
 
@@ -44,7 +44,7 @@ class ChatListAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         if (requestCount > 0)
           IconButton(
-            onPressed: () => NavigationHelper.push(context, RequestScreen()),
+            onPressed: () => context.push(Routes.request),
             tooltip: "Pending Requests",
             icon: Stack(
               children: [

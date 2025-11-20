@@ -4,10 +4,10 @@ import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_list_provider.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_status_provider.dart';
 import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
-import 'package:chatapp_flutter/features/chat/ui/chat_screen.dart';
-import 'package:chatapp_flutter/utils/navigation_helper.dart';
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class UserListTile extends ConsumerWidget {
   final UserModel user;
@@ -207,10 +207,15 @@ class UserListTile extends ConsumerWidget {
         return;
       }
 
-      NavigationHelper.push(
-        context,
-        ChatScreen(chatId: chatId, otherUser: user),
-      );
+      if (context.mounted) {
+        context.push(
+          Routes.chat,
+          extra: {
+            'chatId': chatId,
+            'otherUser': user,
+          },
+        );
+      }
     } catch (e) {
       if (context.mounted) {
         showAppSnackbar(

@@ -1,9 +1,10 @@
 import 'package:chatapp_flutter/features/chat/providers/user_profile_provider.dart';
 import 'package:chatapp_flutter/features/qr/models/qr_data_model.dart';
-import 'package:chatapp_flutter/features/qr/ui/scan_qr_screen.dart';
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 class MyQRScreen extends ConsumerWidget {
@@ -60,7 +61,7 @@ class MyQRScreen extends ConsumerWidget {
                 child: Row(
                   children: [
                     IconButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () => context.pop(),
                       icon: Icon(Icons.arrow_back, color: Colors.white),
                     ),
                     Expanded(
@@ -77,12 +78,7 @@ class MyQRScreen extends ConsumerWidget {
                     // Scan button
                     IconButton(
                       onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => ScanQRScreen(),
-                          ),
-                        );
+                        context.push(Routes.scanQR);
                       },
                       icon: Icon(Icons.qr_code_scanner, color: Colors.white),
                       tooltip: 'Scan QR Code',

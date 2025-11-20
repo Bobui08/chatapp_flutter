@@ -1,7 +1,8 @@
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../common/services/videosdk_service.dart';
 import '../../features/chat/services/chat_service.dart';
-import 'call_screen.dart';
 
 class CallHelper {
   // Start a new call
@@ -41,18 +42,16 @@ class CallHelper {
       }
 
       if (context.mounted) {
-        Navigator.pop(context); // Close loading
+        context.pop(); // Close loading
         
         // Navigate to call screen and wait for result
-        final callDuration = await Navigator.push<int>(
-          context,
-          MaterialPageRoute(
-            builder: (context) => CallScreen(
-              meetingId: finalMeetingId,
-              userName: userName,
-              isVideoCall: isVideoCall,
-            ),
-          ),
+        final callDuration = await context.push<int>(
+          Routes.call,
+          extra: {
+            'meetingId': finalMeetingId,
+            'userName': userName,
+            'isVideoCall': isVideoCall,
+          },
         );
 
         // Save call history to Firestore if chatId is provided
@@ -70,7 +69,7 @@ class CallHelper {
       }
     } catch (e) {
       if (context.mounted) {
-        Navigator.pop(context); // Close loading
+        context.pop(); // Close loading
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error starting call: $e')),
         );

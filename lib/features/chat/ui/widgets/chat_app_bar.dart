@@ -7,7 +7,7 @@ import 'package:chatapp_flutter/features/chat/ui/widgets/video_audio_call_button
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Custom AppBar for chat screen
+// Custom AppBar for chat screen
 class ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final String chatId;
   final UserModel otherUser;
@@ -26,6 +26,10 @@ class ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
     return AppBar(
       forceMaterialTransparency: true,
       backgroundColor: Colors.white,
+      leading: IconButton(
+        icon: Icon(Icons.arrow_back_ios_new_rounded),
+        onPressed: () => Navigator.pop(context),
+      ),
       title: statusAsync.when(
         data: (isOnline) => Row(
           children: [

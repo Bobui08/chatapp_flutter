@@ -1,10 +1,10 @@
 import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
-import 'package:chatapp_flutter/utils/navigation_helper.dart';
 import 'package:chatapp_flutter/features/auth/services/auth_service.dart';
-import 'package:chatapp_flutter/features/auth/ui/login_screen.dart';
 import 'package:chatapp_flutter/features/auth/ui/view_model/auth_form_provider.dart';
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class SignupScreen extends ConsumerWidget {
   const SignupScreen({super.key});
@@ -24,7 +24,7 @@ class SignupScreen extends ConsumerWidget {
       );
       formNotifer.setLoading(false);
       if (res == "success" && context.mounted) {
-        NavigationHelper.pushReplacement(context, UserLoginScreen());
+        context.go(Routes.login);
         showAppSnackbar(
           context: context,
           type: SnackbarType.success,
@@ -362,10 +362,7 @@ class SignupScreen extends ConsumerWidget {
                               ),
                               GestureDetector(
                                 onTap: () {
-                                  NavigationHelper.push(
-                                    context,
-                                    UserLoginScreen(),
-                                  );
+                                  context.push(Routes.login);
                                 },
                                 child: const Text(
                                   'SignIn',

@@ -1,21 +1,22 @@
-import 'package:chatapp_flutter/utils/navigation_helper.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 void showFullScreenImage(String imageUrl, BuildContext context) {
-  NavigationHelper.push(
+  Navigator.push(
     context,
-    Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
+    MaterialPageRoute(
+      builder: (context) => Scaffold(
         backgroundColor: Colors.black,
-        iconTheme: IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.more_vert),
-            onPressed: () => NavigationHelper.pop(context),
-          ),
-        ],
-      ),
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          iconTheme: IconThemeData(color: Colors.white),
+          actions: [
+            IconButton(
+              icon: Icon(Icons.more_vert),
+              onPressed: () => context.pop(),
+            ),
+          ],
+        ),
       body: Center(
         child: InteractiveViewer(
           child: Image.network(
@@ -48,6 +49,7 @@ void showFullScreenImage(String imageUrl, BuildContext context) {
             },
           ),
         ),
+      ),
       ),
     ),
   );

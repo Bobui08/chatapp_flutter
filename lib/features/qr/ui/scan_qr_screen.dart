@@ -4,6 +4,7 @@ import 'package:chatapp_flutter/features/qr/models/qr_data_model.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class ScanQRScreen extends ConsumerStatefulWidget {
@@ -144,7 +145,7 @@ class _ScanQRScreenState extends ConsumerState<ScanQRScreen> {
               type: SnackbarType.success,
               description: 'Friend request sent!',
             );
-            Navigator.pop(context); // Close scanner
+            context.pop(); // Close scanner
           } else {
             showAppSnackbar(
               context: context,
@@ -180,7 +181,7 @@ class _ScanQRScreenState extends ConsumerState<ScanQRScreen> {
                   child: Row(
                     children: [
                       IconButton(
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: () => context.pop(),
                         icon: Icon(Icons.arrow_back, color: Colors.white),
                       ),
                       Expanded(

@@ -1,6 +1,7 @@
 import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 class OtherUserProfileScreen extends StatelessWidget {
@@ -48,7 +49,7 @@ class OtherUserProfileScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () => context.pop(),
                     child: Text('Go Back'),
                   ),
                 ],
@@ -153,7 +154,7 @@ class OtherUserProfileScreen extends StatelessWidget {
                   ),
                 ),
                 leading: IconButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => context.pop(),
                   icon: Icon(Icons.arrow_back, color: Colors.white),
                 ),
               ),
