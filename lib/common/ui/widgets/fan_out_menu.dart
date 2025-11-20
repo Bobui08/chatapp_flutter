@@ -2,10 +2,27 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:ionicons/ionicons.dart';
 
+class FanOutMenuController {
+  void Function()? _closeCallback;
+
+  void attach(void Function() closeCallback) {
+    _closeCallback = closeCallback;
+  }
+
+  void close() {
+    _closeCallback?.call();
+  }
+
+  void detach() {
+    _closeCallback = null;
+  }
+}
+
 class FanOutMenu extends StatefulWidget {
   final VoidCallback onClose;
+  final FanOutMenuController? controller;
 
-  const FanOutMenu({super.key, required this.onClose});
+  const FanOutMenu({super.key, required this.onClose, this.controller});
 
   @override
   State<FanOutMenu> createState() => _FanOutMenuState();
@@ -53,16 +70,45 @@ class _FanOutMenuState extends State<FanOutMenu>
     );
 
     _controller.forward();
+    widget.controller?.attach(_close);
   }
 
   @override
   void dispose() {
+    widget.controller?.detach();
     _controller.dispose();
     super.dispose();
   }
 
   void _close() {
     _controller.reverse().then((_) => widget.onClose());
+  }
+
+  Widget _buildArcBackground() {
+    final arcAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOut,
+    );
+
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 50,
+      child: AnimatedBuilder(
+        animation: arcAnimation,
+        builder: (context, child) {
+          return Opacity(
+            opacity: arcAnimation.value,
+            child: CustomPaint(
+              size: Size(MediaQuery.of(context).size.width, 180),
+              painter: ArcBackgroundPainter(
+                animationValue: arcAnimation.value,
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -86,6 +132,7 @@ class _FanOutMenuState extends State<FanOutMenu>
             builder: (context, child) {
               return Stack(
                 children: [
+                  _buildArcBackground(),
                   for (int i = 0; i < _menuItems.length; i++)
                     _buildMenuItem(_menuItems[i], i),
                 ],
@@ -172,4 +219,51 @@ class MenuItemData {
     required this.label,
     required this.color,
   });
+}
+
+class ArcBackgroundPainter extends CustomPainter {
+  final double animationValue;
+
+  ArcBackgroundPainter({required this.animationValue});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centerX = size.width / 2;
+    final centerY = size.height;
+    
+    final radius = 90.0;
+    final startAngle = math.pi * 10 / 9;
+    final sweepAngle = math.pi * 7 / 9;
+    
+    final middleAngle = startAngle + sweepAngle / 2;
+    final arcCenterX = centerX + (radius * 0.5) * math.cos(middleAngle);
+    final arcCenterY = centerY + (radius * 0.5) * math.sin(middleAngle);
+    
+    final paint = Paint()
+      ..color = Color(0xFF7C4DFF).withValues(alpha: 0.18 * animationValue)
+      ..style = PaintingStyle.fill;
+    
+    final path = Path();
+    final circleRadius = 98.0;
+    
+    final arcRect = Rect.fromCircle(
+      center: Offset(arcCenterX, arcCenterY),
+      radius: circleRadius,
+    );
+    
+    path.addArc(
+      arcRect,
+      math.pi,
+      math.pi,
+    );
+    
+    path.close();
+    
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(ArcBackgroundPainter oldDelegate) {
+    return oldDelegate.animationValue != animationValue;
+  }
 }

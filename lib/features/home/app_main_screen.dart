@@ -22,6 +22,7 @@ class _AppMainScreenState extends State<AppMainScreen>
   late AnimationController _fabAnimationController;
   late AnimationController _fabRotationController;
   late final List<Widget> _screens;
+  final FanOutMenuController _menuController = FanOutMenuController();
 
   final List<IconData> _icons = [
     Ionicons.chatbubble_ellipses_outline,
@@ -64,13 +65,13 @@ class _AppMainScreenState extends State<AppMainScreen>
   }
 
   void _toggleMenu() {
-    setState(() {
-      _isMenuOpen = !_isMenuOpen;
-    });
     if (_isMenuOpen) {
-      _fabRotationController.forward();
+      _menuController.close();
     } else {
-      _fabRotationController.reverse();
+      setState(() {
+        _isMenuOpen = true;
+      });
+      _fabRotationController.forward();
     }
   }
 
@@ -166,6 +167,7 @@ class _AppMainScreenState extends State<AppMainScreen>
           ),
           if (_isMenuOpen)
             FanOutMenu(
+              controller: _menuController,
               onClose: _closeMenu,
             ),
         ],
