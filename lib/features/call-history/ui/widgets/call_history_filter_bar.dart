@@ -79,21 +79,28 @@ class CallHistoryFilterBar extends ConsumerWidget {
       duration: Duration(milliseconds: 200),
       child: FilterChip(
         selected: isSelected,
+        showCheckmark: false,
         label: Row(
           mainAxisSize: MainAxisSize.min,
-          children: [Icon(icon, size: 16), SizedBox(width: 4), Text(label)],
+          children: [
+            Icon(icon, size: 16),
+            SizedBox(width: 4),
+            Text(label),
+          ],
         ),
         onSelected: (_) {
           ref.read(callHistoryFilterProvider.notifier).state = filter;
         },
         selectedColor: Color(0xFF667eea),
-        checkmarkColor: Colors.white,
         labelStyle: TextStyle(
           color: isSelected ? Colors.white : Colors.black87,
           fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+          fontSize: 13,
         ),
         backgroundColor: Colors.grey[200],
         elevation: isSelected ? 2 : 0,
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );
   }

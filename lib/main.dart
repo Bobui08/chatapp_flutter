@@ -90,7 +90,10 @@ class _MyAppState extends ConsumerState<MyApp> {
       return MaterialApp(
         navigatorKey: widget.navigatorKey,
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(textTheme: GoogleFonts.poppinsTextTheme()),
+        theme: ThemeData(
+          textTheme: GoogleFonts.manropeTextTheme(),
+          fontFamily: GoogleFonts.manrope().fontFamily,
+        ),
         home: const Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
@@ -99,7 +102,10 @@ class _MyAppState extends ConsumerState<MyApp> {
       return MaterialApp(
         navigatorKey: widget.navigatorKey,
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(textTheme: GoogleFonts.poppinsTextTheme()),
+        theme: ThemeData(
+          textTheme: GoogleFonts.manropeTextTheme(),
+          fontFamily: GoogleFonts.manrope().fontFamily,
+        ),
         home: SplashScreen(onFinished: _onSplashFinished),
       );
     }
@@ -110,7 +116,10 @@ class _MyAppState extends ConsumerState<MyApp> {
     return MaterialApp(
       navigatorKey: widget.navigatorKey,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(textTheme: GoogleFonts.poppinsTextTheme()),
+      theme: ThemeData(
+        textTheme: GoogleFonts.manropeTextTheme(),
+        fontFamily: GoogleFonts.manrope().fontFamily,
+      ),
       home: authState.when(
         data: (user) {
           if (user != null) {

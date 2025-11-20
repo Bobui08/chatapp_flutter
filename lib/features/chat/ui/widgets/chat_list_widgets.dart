@@ -19,25 +19,28 @@ class ChatListAppBar extends StatelessWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: false,
       title: Text(
         'YONTALK',
-        style: GoogleFonts.poppins(
+        style: GoogleFonts.manrope(
           fontSize: 28,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w900,
           letterSpacing: 1.5,
           color: Colors.black87,
         ),
       ),
       actions: [
         // Edit button
-        IconButton(
-          onPressed:
-              onEditTap ??
-              () {
-                // TODO: xử lý khi bấm edit
-              },
-          padding: const EdgeInsets.only(left: 20, bottom: 2),
-          constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
-          icon: const Icon(Ionicons.create_outline, size: 25),
-          tooltip: 'Edit',
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: IconButton(
+            onPressed:
+                onEditTap ??
+                () {
+                  // TODO: xử lý khi bấm edit
+                },
+            padding: const EdgeInsets.only(left: 20, bottom: 2),
+            constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+            icon: const Icon(Ionicons.create_outline, size: 25),
+            tooltip: 'Edit',
+          ),
         ),
         if (requestCount > 0)
           IconButton(
