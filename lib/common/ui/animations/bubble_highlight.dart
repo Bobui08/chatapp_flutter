@@ -41,7 +41,7 @@ class BubbleHighlight extends StatelessWidget {
       duration: Duration(milliseconds: 300),
       curve: Curves.easeInOutCubic,
       left: getLeftPosition(),
-      bottom: 8,
+      bottom: 4,
       child: AnimatedOpacity(
         duration: Duration(milliseconds: 200),
         opacity: 1.0,

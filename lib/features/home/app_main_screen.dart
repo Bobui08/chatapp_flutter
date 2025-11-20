@@ -22,8 +22,8 @@ class _AppMainScreenState extends State<AppMainScreen>
 
   final List<IconData> _icons = [
     Ionicons.chatbubble_ellipses_outline,
-    Ionicons.videocam_outline,
     Ionicons.people_outline,
+    Ionicons.videocam_outline,
     Ionicons.person_circle_outline,
   ];
 
@@ -41,9 +41,9 @@ class _AppMainScreenState extends State<AppMainScreen>
     
     _screens = [
       ChatListScreen(),
-      CallHistoryScreen(),
-      ChatListScreen(), // Center button screen (placeholder)
       UserListScreen(),
+      ChatListScreen(), 
+      CallHistoryScreen(),
       ProfileScreen(),
     ];
   }
@@ -71,7 +71,7 @@ class _AppMainScreenState extends State<AppMainScreen>
       child: GestureDetector(
         onTap: () => _onItemTapped(index),
         child: SizedBox(
-          height: 60,
+          height: 50,
           child: Center(
             child: AnimatedContainer(
               duration: Duration(milliseconds: 300),
@@ -150,7 +150,7 @@ class _AppMainScreenState extends State<AppMainScreen>
         children: [
           Container(
             margin: EdgeInsets.only(left: 24, right: 24, bottom: 24),
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             decoration: BoxDecoration(
               color: Color(0xFF2A3139),
               borderRadius: BorderRadius.circular(999),
@@ -174,7 +174,7 @@ class _AppMainScreenState extends State<AppMainScreen>
                   children: [
                     _buildNavItem(_icons[0], 0),
                     _buildNavItem(_icons[1], 1),
-                    Expanded(child: SizedBox(height: 60)),
+                    Expanded(child: SizedBox(height: 56)),
                     _buildNavItem(_icons[2], 3),
                     _buildNavItem(_icons[3], 4),
                   ],
@@ -183,7 +183,7 @@ class _AppMainScreenState extends State<AppMainScreen>
             ),
           ),
           Positioned(
-            bottom: 30 + 60 + 12 - 30,
+            bottom: 28 + 56 + 8 - 30,
             child: _buildCenterFAB(),
           ),
         ],
