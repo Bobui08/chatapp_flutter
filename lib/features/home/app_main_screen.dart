@@ -1,4 +1,5 @@
 import 'package:chatapp_flutter/common/ui/animations/bubble_highlight.dart';
+import 'package:chatapp_flutter/common/ui/widgets/fan_out_menu.dart';
 import 'package:chatapp_flutter/features/chat/ui/chat_list_screen.dart';
 import 'package:chatapp_flutter/features/call-history/ui/call_history_screen.dart';
 import 'package:chatapp_flutter/features/profile/ui/profile_screen.dart';
@@ -16,8 +17,10 @@ class AppMainScreen extends StatefulWidget {
 class _AppMainScreenState extends State<AppMainScreen>
     with TickerProviderStateMixin {
   int _currentIndex = 0;
+  bool _isMenuOpen = false;
   late AnimationController _animationController;
   late AnimationController _fabAnimationController;
+  late AnimationController _fabRotationController;
   late final List<Widget> _screens;
 
   final List<IconData> _icons = [
@@ -38,6 +41,10 @@ class _AppMainScreenState extends State<AppMainScreen>
       duration: Duration(milliseconds: 300),
       vsync: this,
     );
+    _fabRotationController = AnimationController(
+      duration: Duration(milliseconds: 300),
+      vsync: this,
+    );
     
     _screens = [
       ChatListScreen(),
@@ -52,7 +59,26 @@ class _AppMainScreenState extends State<AppMainScreen>
   void dispose() {
     _animationController.dispose();
     _fabAnimationController.dispose();
+    _fabRotationController.dispose();
     super.dispose();
+  }
+
+  void _toggleMenu() {
+    setState(() {
+      _isMenuOpen = !_isMenuOpen;
+    });
+    if (_isMenuOpen) {
+      _fabRotationController.forward();
+    } else {
+      _fabRotationController.reverse();
+    }
+  }
+
+  void _closeMenu() {
+    setState(() {
+      _isMenuOpen = false;
+    });
+    _fabRotationController.reverse();
   }
 
   void _onItemTapped(int index) {
@@ -92,45 +118,39 @@ class _AppMainScreenState extends State<AppMainScreen>
 
   Widget _buildCenterFAB() {
     return GestureDetector(
-      onTapDown: (_) {
-        setState(() {});
-      },
-      onTapUp: (_) {
-        _onItemTapped(2);
-        _fabAnimationController.forward(from: 0);
-      },
-      onTapCancel: () {
-        setState(() {});
-      },
-      child: AnimatedScale(
-        scale: 1.0,
-        duration: Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        child: Container(
-          width: 60,
-          height: 60,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFF9C27B0), Color(0xFF7B1FA2)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Color(0xFF9C27B0).withValues(alpha: 0.5),
-                blurRadius: 16,
-                spreadRadius: 1,
-                offset: Offset(0, 4),
+      onTap: _toggleMenu,
+      child: AnimatedBuilder(
+        animation: _fabRotationController,
+        builder: (context, child) {
+          return Transform.rotate(
+            angle: _fabRotationController.value * 0.125 * 2 * 3.14159,
+            child: Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF9C27B0), Color(0xFF7B1FA2)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0xFF9C27B0).withValues(alpha: 0.5),
+                    blurRadius: 16,
+                    spreadRadius: 1,
+                    offset: Offset(0, 4),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Icon(
-            Icons.add,
-            color: Colors.white,
-            size: 30,
-          ),
-        ),
+              child: Icon(
+                Icons.add,
+                color: Colors.white,
+                size: 30,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -138,9 +158,17 @@ class _AppMainScreenState extends State<AppMainScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _currentIndex,
+            children: _screens,
+          ),
+          if (_isMenuOpen)
+            FanOutMenu(
+              onClose: _closeMenu,
+            ),
+        ],
       ),
       backgroundColor: Colors.grey.shade50,
       extendBody: true,
