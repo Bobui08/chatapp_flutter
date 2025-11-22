@@ -6,7 +6,7 @@ class CallScreen extends StatefulWidget {
   final String meetingId;
   final String userName;
   final bool isVideoCall;
-  
+
   const CallScreen({
     super.key,
     required this.meetingId,
@@ -24,7 +24,7 @@ class _CallScreenState extends State<CallScreen> {
   bool isMicOn = true;
   bool isCameraOn = true;
   DateTime? _callStartTime;
-  
+
   @override
   void initState() {
     super.initState();
@@ -35,7 +35,7 @@ class _CallScreenState extends State<CallScreen> {
   Future<void> _initializeMeeting() async {
     try {
       final token = await VideoSDKService.getToken();
-      
+
       _room = VideoSDK.createRoom(
         roomId: widget.meetingId,
         token: token,
@@ -66,9 +66,9 @@ class _CallScreenState extends State<CallScreen> {
       _room.join();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error joining call: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error joining call: $e')));
         Navigator.pop(context);
       }
     }
@@ -98,13 +98,13 @@ class _CallScreenState extends State<CallScreen> {
 
   void _leaveCall() {
     _room.leave();
-    
+
     // Calculate call duration in seconds
     int callDuration = 0;
     if (_callStartTime != null) {
       callDuration = DateTime.now().difference(_callStartTime!).inSeconds;
     }
-    
+
     // Return duration to previous screen
     Navigator.pop(context, callDuration);
   }
@@ -133,7 +133,7 @@ class _CallScreenState extends State<CallScreen> {
                 ],
               ),
             ),
-            
+
             // Video Grid
             Expanded(
               child: participants.isEmpty
@@ -149,7 +149,9 @@ class _CallScreenState extends State<CallScreen> {
                       ),
                       itemCount: participants.length,
                       itemBuilder: (context, index) {
-                        final participant = participants.values.elementAt(index);
+                        final participant = participants.values.elementAt(
+                          index,
+                        );
                         return ParticipantTile(
                           participant: participant,
                           isVideoCall: widget.isVideoCall,
@@ -157,7 +159,7 @@ class _CallScreenState extends State<CallScreen> {
                       },
                     ),
             ),
-            
+
             // Controls
             Container(
               padding: const EdgeInsets.all(24),
@@ -166,6 +168,7 @@ class _CallScreenState extends State<CallScreen> {
                 children: [
                   // Mic button
                   FloatingActionButton(
+                    heroTag: 'mic_button',
                     onPressed: _toggleMic,
                     backgroundColor: isMicOn ? Colors.white : Colors.red,
                     child: Icon(
@@ -173,17 +176,19 @@ class _CallScreenState extends State<CallScreen> {
                       color: isMicOn ? Colors.black : Colors.white,
                     ),
                   ),
-                  
+
                   // End call button
                   FloatingActionButton(
+                    heroTag: 'end_call_button',
                     onPressed: _leaveCall,
                     backgroundColor: Colors.red,
                     child: const Icon(Icons.call_end, color: Colors.white),
                   ),
-                  
+
                   // Camera button (only for video calls)
                   if (widget.isVideoCall)
                     FloatingActionButton(
+                      heroTag: 'camera_button',
                       onPressed: _toggleCamera,
                       backgroundColor: isCameraOn ? Colors.white : Colors.red,
                       child: Icon(
@@ -211,7 +216,7 @@ class _CallScreenState extends State<CallScreen> {
 class ParticipantTile extends StatefulWidget {
   final Participant participant;
   final bool isVideoCall;
-  
+
   const ParticipantTile({
     super.key,
     required this.participant,
@@ -229,7 +234,7 @@ class _ParticipantTileState extends State<ParticipantTile> {
   @override
   void initState() {
     super.initState();
-    
+
     widget.participant.streams.forEach((key, stream) {
       if (stream.kind == 'video') {
         setState(() => videoStream = stream);
@@ -284,7 +289,7 @@ class _ParticipantTileState extends State<ParticipantTile> {
                 ),
               ),
             ),
-          
+
           // Name label
           Positioned(
             bottom: 8,

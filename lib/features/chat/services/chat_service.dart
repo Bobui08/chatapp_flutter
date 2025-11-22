@@ -112,7 +112,7 @@ class ChatService {
             'lastMessageTime': FieldValue.serverTimestamp(),
             'lastSenderId': '',
             'unreadCount': {currentUserId: 0, otherUserId: 0},
-            'deletedBy': [], // Rỗng - conversation mới
+            'deletedBy': [],
             'createdAt': FieldValue.serverTimestamp(),
           });
 

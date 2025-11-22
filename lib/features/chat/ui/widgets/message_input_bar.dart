@@ -75,6 +75,7 @@ class MessageInputBar extends StatelessWidget {
         const SizedBox(width: 8),
         // Send button - always visible on the right
         FloatingActionButton(
+          heroTag: 'send_message_button',
           onPressed: isUploadingImage ? null : onSendMessage,
           mini: true,
           elevation: 0,
@@ -86,19 +87,12 @@ class MessageInputBar extends StatelessWidget {
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(
-                    Ionicons.send,
-                    color: Colors.blueAccent,
-                    size: 23,
-                  ),
+                : const Icon(Ionicons.send, color: Colors.blueAccent, size: 23),
           ),
         ),
       ],
     );
   }
 }
-
