@@ -1,17 +1,18 @@
 import 'dart:io';
 import 'package:chatapp_flutter/common/providers/app_provider.dart';
 import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
+import 'package:chatapp_flutter/features/chat/ui/widgets/gallery_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Handler for image picking and sending functionality
 class ImagePickerHandler {
   final BuildContext context;
   final WidgetRef ref;
   final String chatId;
   final ScrollController scrollController;
   final Function(bool) setUploadingState;
+  final Function(List<File>)? onImagesSelected;
 
   ImagePickerHandler({
     required this.context,
@@ -19,11 +20,11 @@ class ImagePickerHandler {
     required this.chatId,
     required this.scrollController,
     required this.setUploadingState,
+    this.onImagesSelected,
   });
 
   final ImagePicker _imagePicker = ImagePicker();
 
-  /// Show image source options (camera or gallery)
   void showImageOptions() {
     showModalBottomSheet(
       context: context,
@@ -34,17 +35,17 @@ class ImagePickerHandler {
             ListTile(
               leading: const Icon(Icons.camera_alt),
               title: const Text("Take Photo"),
-              onTap: () => {
-                Navigator.pop(context),
-                pickImage(ImageSource.camera),
+              onTap: () {
+                Navigator.pop(context);
+                pickImage(ImageSource.camera);
               },
             ),
             ListTile(
               leading: const Icon(Icons.photo_library),
               title: const Text("Choose from Gallery"),
-              onTap: () => {
-                Navigator.pop(context),
-                pickImage(ImageSource.gallery),
+              onTap: () {
+                Navigator.pop(context);
+                _showGalleryPicker();
               },
             ),
             ListTile(
@@ -58,7 +59,28 @@ class ImagePickerHandler {
     );
   }
 
-  /// Pick image from camera or gallery
+  void _showGalleryPicker() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => GalleryBottomSheet(
+        onSend: (files) {
+          if (onImagesSelected != null) {
+            onImagesSelected!(files);
+          } else {
+            _sendMultipleImages(files);
+          }
+        },
+        onBrowse: () {
+          Navigator.pop(context);
+          pickMultipleImagesFromSystem();
+        },
+      ),
+    );
+  }
+
+  /// Pick image from camera
   Future<void> pickImage(ImageSource source) async {
     try {
       final XFile? pickedFile = await _imagePicker.pickImage(
@@ -69,8 +91,12 @@ class ImagePickerHandler {
       );
       if (pickedFile != null) {
         final File imageFile = File(pickedFile.path);
-        // image preview
-        await _showImagePreview(imageFile);
+
+        if (onImagesSelected != null) {
+          onImagesSelected!([imageFile]);
+        } else {
+          sendImageMessage(imageFile, null);
+        }
       }
     } catch (e) {
       if (context.mounted) {
@@ -83,58 +109,91 @@ class ImagePickerHandler {
     }
   }
 
-  /// Preview image before sending
-  Future<void> _showImagePreview(File imageFile) async {
-    final TextEditingController captionController = TextEditingController();
+  /// Pick multiple images from system picker (Browse Files)
+  Future<void> pickMultipleImagesFromSystem() async {
+    try {
+      final List<XFile> pickedFiles = await _imagePicker.pickMultiImage(
+        maxHeight: 1920,
+        maxWidth: 1920,
+        imageQuality: 85,
+      );
 
-    final result = await showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        contentPadding: const EdgeInsets.all(16),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              constraints: const BoxConstraints(maxHeight: 300),
-              child: Image.file(imageFile, fit: BoxFit.contain),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: captionController,
-              decoration: const InputDecoration(
-                hintText: "Add a caption (optional)",
-                border: OutlineInputBorder(),
-              ),
-              maxLength: 3,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text("Cancel"),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text("Send"),
-          ),
-        ],
-      ),
-    );
-    if (result == true) {
-      await sendImageMessage(imageFile, captionController.text.trim());
+      if (pickedFiles.isNotEmpty) {
+        final List<File> imageFiles = pickedFiles
+            .map((xFile) => File(xFile.path))
+            .toList();
+
+        if (onImagesSelected != null) {
+          onImagesSelected!(imageFiles);
+        } else {
+          _sendMultipleImages(imageFiles);
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showAppSnackbar(
+          context: context,
+          type: SnackbarType.error,
+          description: "Failed to pick images: $e",
+        );
+      }
+    }
+  }
+
+  Future<void> _sendMultipleImages(List<File> imageFiles) async {
+    if (imageFiles.isEmpty) return;
+
+    setUploadingState(true);
+    try {
+      final chatService = ref.read(chatServiceProvider);
+
+      // Send all images as a single message
+      final result = await chatService.sendImagesWithUpload(
+        chatId: chatId,
+        imageFiles: imageFiles,
+      );
+
+      if (result == 'success') {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (scrollController.hasClients) {
+            scrollController.animateTo(
+              0.0,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOut,
+            );
+          }
+        });
+      } else {
+        if (context.mounted) {
+          showAppSnackbar(
+            context: context,
+            type: SnackbarType.error,
+            description: "Failed to send images: $result",
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showAppSnackbar(
+          context: context,
+          type: SnackbarType.error,
+          description: "Failed to send images: $e",
+        );
+      }
+    } finally {
+      setUploadingState(false);
     }
   }
 
   /// Send image to firestore/storage
-  Future<void> sendImageMessage(File imageFile, String caption) async {
+  Future<void> sendImageMessage(File imageFile, String? caption) async {
     setUploadingState(true);
     try {
       final chatService = ref.read(chatServiceProvider);
       final result = await chatService.sendImageWithUpload(
         chatId: chatId,
         imageFile: imageFile,
-        caption: caption.isEmpty ? null : caption,
+        caption: caption,
       );
 
       if (result == 'success') {
@@ -169,4 +228,3 @@ class ImagePickerHandler {
     }
   }
 }
-

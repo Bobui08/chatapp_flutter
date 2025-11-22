@@ -5,17 +5,20 @@ import 'package:chatapp_flutter/features/chat/ui/widgets/image_full_screen.dart'
 import 'package:chatapp_flutter/features/chat/ui/widgets/message_status_icon.dart';
 import 'package:chatapp_flutter/utils/time_format.dart';
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 
 class MessageAndImageDisplay extends StatelessWidget {
   final bool isMe;
   final UserModel otherUser;
   final MessageModel message;
+  final String chatId;
 
   const MessageAndImageDisplay({
     super.key,
     required this.isMe,
     required this.otherUser,
     required this.message,
+    required this.chatId,
   });
 
   @override
@@ -76,54 +79,13 @@ class MessageAndImageDisplay extends StatelessWidget {
                     ),
                   ]
                   // image display
-                  else if (message.type == 'image' &&
-                      message.imageUrl != null) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: GestureDetector(
-                        onTap: () =>
-                            showFullScreenImage(message.imageUrl!, context),
-                        child: Container(
-                          constraints: BoxConstraints(
-                            maxWidth: 250,
-                            maxHeight: 300,
-                          ),
-                          child: Image.network(
-                            message.imageUrl!,
-                            fit: BoxFit.cover,
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return SizedBox(
-                                height: 200,
-                                child: Center(
-                                  child: CircularProgressIndicator(
-                                    value:
-                                        loadingProgress.expectedTotalBytes !=
-                                            null
-                                        ? loadingProgress
-                                                  .cumulativeBytesLoaded /
-                                              loadingProgress
-                                                  .expectedTotalBytes!
-                                        : null,
-                                  ),
-                                ),
-                              );
-                            },
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                height: 200,
-                                color: Colors.grey[300],
-                                child: Icon(
-                                  Icons.broken_image,
-                                  size: 50,
-                                  color: Colors.grey,
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
+                  else if (message.type == 'image') ...[
+                    if (message.imageUrls != null &&
+                        message.imageUrls!.isNotEmpty) ...[
+                      _buildImageGrid(context, message.imageUrls!),
+                    ] else if (message.imageUrl != null) ...[
+                      _buildSingleImage(context, message.imageUrl!),
+                    ],
                     // Display caption if exists
                     if (message.message.isNotEmpty) ...[
                       const SizedBox(height: 8),
@@ -174,6 +136,114 @@ class MessageAndImageDisplay extends StatelessWidget {
           if (isMe) SizedBox(width: 8),
         ],
       ),
+    );
+  }
+
+  Widget _buildSingleImage(BuildContext context, String imageUrl) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: GestureDetector(
+        onTap: () => showFullScreenImage(
+          context,
+          imageUrls: [imageUrl],
+          initialIndex: 0,
+          chatId: chatId,
+        ),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 250, maxHeight: 300),
+          child: _buildNetworkImage(imageUrl),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImageGrid(BuildContext context, List<String> imageUrls) {
+    if (imageUrls.length == 1) {
+      return _buildSingleImage(context, imageUrls.first);
+    }
+
+    int crossAxisCount = 2;
+    int itemCount = imageUrls.length;
+    if (itemCount >= 4) {
+      itemCount = 4;
+    }
+
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 250),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: crossAxisCount,
+          crossAxisSpacing: 2,
+          mainAxisSpacing: 2,
+        ),
+        itemCount: itemCount,
+        itemBuilder: (context, index) {
+          final imageUrl = imageUrls[index];
+          final isLastItem = index == 3 && imageUrls.length > 4;
+          final remainingCount = imageUrls.length - 4;
+
+          return GestureDetector(
+            onTap: () {
+              showFullScreenImage(
+                context,
+                imageUrls: imageUrls,
+                initialIndex: index,
+                chatId: chatId,
+              );
+            },
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _buildNetworkImage(imageUrl),
+                  if (isLastItem)
+                    Container(
+                      color: Colors.black.withOpacity(0.5),
+                      child: Center(
+                        child: Text(
+                          '+$remainingCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildNetworkImage(String imageUrl) {
+    return Image.network(
+      imageUrl,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return Shimmer.fromColors(
+          baseColor: Colors.grey[300]!,
+          highlightColor: Colors.grey[100]!,
+          child: Container(
+            color: Colors.grey[300],
+            width: double.infinity,
+            height: double.infinity,
+          ),
+        );
+      },
+      errorBuilder: (context, error, stackTrace) {
+        return Container(
+          color: Colors.grey[300],
+          child: const Icon(Icons.broken_image, size: 30, color: Colors.grey),
+        );
+      },
     );
   }
 }

@@ -204,6 +204,7 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
                         isMe: isMe,
                         otherUser: widget.otherUser,
                         message: message,
+                        chatId: widget.chatId,
                       ),
                   ],
                 );

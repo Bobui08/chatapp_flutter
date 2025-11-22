@@ -49,6 +49,8 @@
 		<string>We require camera access to connect</string>
 		<key>NSMicrophoneUsageDescription</key>
 		<string>We require microphone access to connect</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>We need access to your photo library to select images for chat.</string>
 		<key>UISupportedInterfaceOrientations</key>
 		<array>
 			<string>UIInterfaceOrientationPortrait</string>

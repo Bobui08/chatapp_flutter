@@ -9,11 +9,12 @@ class MessageModel {
   final String type;
   final Map<String, DateTime>? readBy;
   final String? imageUrl;
+  final List<String>? imageUrls; // multiple images
   final String? callType;
   final String? callStatus;
-  final int? callDuration; // Duration in seconds
-  final String? audioUrl; // URL for audio messages
-  final int? audioDuration; // Audio duration in seconds
+  final int? callDuration;
+  final String? audioUrl;
+  final int? audioDuration;
 
   MessageModel({
     required this.messageId,
@@ -24,6 +25,7 @@ class MessageModel {
     required this.type,
     this.readBy,
     this.imageUrl,
+    this.imageUrls,
     this.callType,
     this.callStatus,
     this.callDuration,
@@ -50,6 +52,9 @@ class MessageModel {
             )
           : null,
       imageUrl: data['imageUrl'],
+      imageUrls: data['imageUrls'] != null
+          ? List<String>.from(data['imageUrls'])
+          : null,
       callType: data['callType'],
       callStatus: data['callStatus'],
       callDuration: data['callDuration'],
@@ -68,6 +73,7 @@ class MessageModel {
       'type': type,
       'readBy': readBy,
       'imageUrl': imageUrl,
+      'imageUrls': imageUrls,
       'callType': callType,
       'callStatus': callStatus,
       'callDuration': callDuration,
