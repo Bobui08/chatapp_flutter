@@ -75,7 +75,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     if (message.isEmpty) return;
     _messageController.clear();
 
-    handleTypingStop(); // stop typing indicator after sending message
+    handleTypingStop();
 
     // reset the flag to allow marking as read for response
     final chatService = ref.read(chatServiceProvider);

@@ -91,7 +91,6 @@ class ImagePickerHandler {
       );
       if (pickedFile != null) {
         final File imageFile = File(pickedFile.path);
-
         if (onImagesSelected != null) {
           onImagesSelected!([imageFile]);
         } else {

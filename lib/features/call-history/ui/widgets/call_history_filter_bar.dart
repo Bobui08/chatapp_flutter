@@ -80,14 +80,12 @@ class CallHistoryFilterBar extends ConsumerWidget {
       child: FilterChip(
         selected: isSelected,
         showCheckmark: false,
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16),
-            SizedBox(width: 4),
-            Text(label),
-          ],
+        avatar: Icon(
+          icon,
+          size: 16,
+          color: isSelected ? Colors.white : Colors.black87,
         ),
+        label: Text(label),
         onSelected: (_) {
           ref.read(callHistoryFilterProvider.notifier).state = filter;
         },
@@ -105,4 +103,3 @@ class CallHistoryFilterBar extends ConsumerWidget {
     );
   }
 }
-

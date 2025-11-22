@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:chatapp_flutter/constants/firestore_constants.dart';
 
 import 'package:chatapp_flutter/features/chat/model/chat_model.dart';
 import 'package:chatapp_flutter/features/chat/model/message_model.dart';
@@ -16,7 +17,7 @@ class ChatService {
   // -----------USERS-----------
   Stream<List<UserModel>> getAllUsers() {
     return _firestore
-        .collection('users')
+        .collection(FirestoreConstants.usersCollection)
         .where('uid', isNotEqualTo: _auth.currentUser!.uid)
         .snapshots()
         .map((snapshot) {
@@ -31,7 +32,7 @@ class ChatService {
   Future<bool> areUsersFriends(String userId1, String userId2) async {
     final chatId = generateChatID(userId1, userId2);
     final chatDoc = await _firestore
-        .collection('friendships')
+        .collection(FirestoreConstants.friendshipsCollection)
         .doc(chatId)
         .get();
     return chatDoc.exists;
@@ -43,9 +44,12 @@ class ChatService {
       final currentUserId = _auth.currentUser!.uid;
 
       // Update chat document to add current user to deletedBy array
-      await _firestore.collection('chats').doc(chatId).update({
-        'deletedBy': FieldValue.arrayUnion([currentUserId]),
-      });
+      await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .update({
+            'deletedBy': FieldValue.arrayUnion([currentUserId]),
+          });
 
       return 'success';
     } catch (e) {
@@ -59,9 +63,12 @@ class ChatService {
       final currentUserId = _auth.currentUser!.uid;
 
       // Remove current user from deletedBy array
-      await _firestore.collection('chats').doc(chatId).update({
-        'deletedBy': FieldValue.arrayRemove([currentUserId]),
-      });
+      await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .update({
+            'deletedBy': FieldValue.arrayRemove([currentUserId]),
+          });
 
       return 'success';
     } catch (e) {
@@ -78,7 +85,7 @@ class ChatService {
       final newChatId = '${currentUserId}_${otherUserId}_$timestamp';
 
       final existingChat = await _firestore
-          .collection('chats')
+          .collection(FirestoreConstants.chatsCollection)
           .where('participants', arrayContains: currentUserId)
           .get();
 
@@ -95,16 +102,19 @@ class ChatService {
       }
 
       // Không có conversation active, tạo mới
-      await _firestore.collection('chats').doc(newChatId).set({
-        'chatId': newChatId,
-        'participants': [currentUserId, otherUserId],
-        'lastMessage': '',
-        'lastMessageTime': FieldValue.serverTimestamp(),
-        'lastSenderId': '',
-        'unreadCount': {currentUserId: 0, otherUserId: 0},
-        'deletedBy': [], // Rỗng - conversation mới
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(newChatId)
+          .set({
+            'chatId': newChatId,
+            'participants': [currentUserId, otherUserId],
+            'lastMessage': '',
+            'lastMessageTime': FieldValue.serverTimestamp(),
+            'lastSenderId': '',
+            'unreadCount': {currentUserId: 0, otherUserId: 0},
+            'deletedBy': [], // Rỗng - conversation mới
+            'createdAt': FieldValue.serverTimestamp(),
+          });
 
       return newChatId;
     } catch (e) {
@@ -119,14 +129,20 @@ class ChatService {
       final batch = _firestore.batch();
 
       // delete friendship
-      batch.delete(_firestore.collection('friendships').doc(chatId));
+      batch.delete(
+        _firestore
+            .collection(FirestoreConstants.friendshipsCollection)
+            .doc(chatId),
+      );
 
       // delete chat
-      batch.delete(_firestore.collection('chats').doc(chatId));
+      batch.delete(
+        _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
+      );
 
       // delete all message in chat
       final messagesSnapshot = await _firestore
-          .collection('messages')
+          .collection(FirestoreConstants.messagesCollection)
           .where('chatId', isEqualTo: chatId)
           .get();
 
@@ -146,10 +162,13 @@ class ChatService {
   Future<void> updateUserOnlineStatus(bool isOnline) async {
     if (_auth.currentUser == null) return;
     try {
-      await _firestore.collection('users').doc(_auth.currentUser!.uid).update({
-        'isOnline': isOnline,
-        'lastSeen': FieldValue.serverTimestamp(),
-      });
+      await _firestore
+          .collection(FirestoreConstants.usersCollection)
+          .doc(_auth.currentUser!.uid)
+          .update({
+            'isOnline': isOnline,
+            'lastSeen': FieldValue.serverTimestamp(),
+          });
     } catch (e) {
       print('Error updating online status: $e');
     }
@@ -166,7 +185,7 @@ class ChatService {
       final requestId = '${currentUser.uid}_$receiverId';
       // get photoURL from firestore user collection
       final userDoc = await _firestore
-          .collection('users')
+          .collection(FirestoreConstants.usersCollection)
           .doc(currentUser.uid)
           .get();
       String? userPhotoURL;
@@ -176,7 +195,7 @@ class ChatService {
       }
 
       final existingRequest = await _firestore
-          .collection('messageRequests')
+          .collection(FirestoreConstants.messageRequestsCollection)
           .doc(requestId)
           .get();
       if (existingRequest.exists &&
@@ -196,7 +215,7 @@ class ChatService {
       );
 
       await _firestore
-          .collection('messageRequests')
+          .collection(FirestoreConstants.messageRequestsCollection)
           .doc(requestId)
           .set(request.toMap());
 
@@ -211,7 +230,7 @@ class ChatService {
       return Stream.value([]);
     }
     return _firestore
-        .collection('messageRequests')
+        .collection(FirestoreConstants.messageRequestsCollection)
         .where('receiverId', isEqualTo: _auth.currentUser!.uid)
         .where('status', isEqualTo: 'pending')
         .snapshots()
@@ -227,38 +246,59 @@ class ChatService {
     try {
       final batch = _firestore.batch();
       // update request status
-      batch.update(_firestore.collection('messageRequests').doc(requestId), {
-        'status': 'accepted',
-      });
+      batch.update(
+        _firestore
+            .collection(FirestoreConstants.messageRequestsCollection)
+            .doc(requestId),
+        {'status': 'accepted'},
+      );
 
       // create friendship
       final friendshipId = generateChatID(_auth.currentUser!.uid, senderId);
-      batch.set(_firestore.collection('friendships').doc(friendshipId), {
-        'participants': [_auth.currentUser!.uid, senderId],
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      batch.set(
+        _firestore
+            .collection(FirestoreConstants.friendshipsCollection)
+            .doc(friendshipId),
+        {
+          'participants': [_auth.currentUser!.uid, senderId],
+          'createdAt': FieldValue.serverTimestamp(),
+        },
+      );
 
       //  create chat
-      batch.set(_firestore.collection('chats').doc(friendshipId), {
-        'chatId': friendshipId,
-        'participants': [_auth.currentUser!.uid, senderId],
-        'lastMessage': '',
-        'lastSenderId': '',
-        'lastMessageTime': FieldValue.serverTimestamp(),
-        'unreadCount': {_auth.currentUser!.uid: 0, senderId: 0},
-      });
+      batch.set(
+        _firestore
+            .collection(FirestoreConstants.chatsCollection)
+            .doc(friendshipId),
+        {
+          'chatId': friendshipId,
+          'participants': [_auth.currentUser!.uid, senderId],
+          'lastMessage': '',
+          'lastSenderId': '',
+          'lastMessageTime': FieldValue.serverTimestamp(),
+          'unreadCount': {_auth.currentUser!.uid: 0, senderId: 0},
+        },
+      );
 
       // system message
-      final messageId = _firestore.collection('message').doc().id;
-      batch.set(_firestore.collection('message').doc(messageId), {
-        'messageId': messageId,
-        'chatId': friendshipId,
-        'senderId': 'system',
-        'senderName': 'System',
-        'message': 'Request has been accepted. You can now start chatting!',
-        'timestamp': FieldValue.serverTimestamp(),
-        'type': 'system',
-      });
+      final messageId = _firestore
+          .collection(FirestoreConstants.messagesCollection)
+          .doc()
+          .id;
+      batch.set(
+        _firestore
+            .collection(FirestoreConstants.messagesCollection)
+            .doc(messageId),
+        {
+          'messageId': messageId,
+          'chatId': friendshipId,
+          'senderId': 'system',
+          'senderName': 'System',
+          'message': 'Request has been accepted. You can now start chatting!',
+          'timestamp': FieldValue.serverTimestamp(),
+          'type': 'system',
+        },
+      );
       await batch.commit();
       return 'success';
     } catch (e) {
@@ -273,11 +313,15 @@ class ChatService {
   }) async {
     try {
       if (deleteRequest) {
-        await _firestore.collection('messageRequests').doc(requestId).delete();
+        await _firestore
+            .collection(FirestoreConstants.messageRequestsCollection)
+            .doc(requestId)
+            .delete();
       } else {
-        await _firestore.collection('messageRequests').doc(requestId).update({
-          'status': 'rejected',
-        });
+        await _firestore
+            .collection(FirestoreConstants.messageRequestsCollection)
+            .doc(requestId)
+            .update({'status': 'rejected'});
       }
       return 'success';
     } catch (e) {
@@ -294,7 +338,7 @@ class ChatService {
     final currentUserId = _auth.currentUser!.uid;
 
     return _firestore
-        .collection('chats')
+        .collection(FirestoreConstants.chatsCollection)
         .where('participants', arrayContains: currentUserId)
         // if you have user orderBy and where on same collection then you need to add a indexing
         .orderBy('lastMessageTime', descending: true)
@@ -315,7 +359,7 @@ class ChatService {
     DocumentSnapshot? lastDocument,
   }) {
     Query query = _firestore
-        .collection('messages')
+        .collection(FirestoreConstants.messagesCollection)
         .where('chatId', isEqualTo: chatId)
         .orderBy('timestamp', descending: true)
         .limit(limit);
@@ -338,7 +382,10 @@ class ChatService {
       final currentUser = _auth.currentUser!;
 
       // Kiểm tra xem conversation này có bị soft delete không
-      final chatDoc = await _firestore.collection('chats').doc(chatId).get();
+      final chatDoc = await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .get();
       if (!chatDoc.exists) return 'Chat not found';
 
       final chatData = chatDoc.data()!;
@@ -359,23 +406,31 @@ class ChatService {
         if (activeChatId.isEmpty) return 'Failed to create new conversation';
       }
 
-      final messageId = _firestore.collection('messages').doc().id;
+      final messageId = _firestore
+          .collection(FirestoreConstants.messagesCollection)
+          .doc()
+          .id;
       final batch = _firestore.batch();
 
       // user server timestamp for consistency across devices
-      batch.set(_firestore.collection('messages').doc(messageId), {
-        'messageId': messageId,
-        'chatId': activeChatId, // Sử dụng chatId mới nếu có
-        'senderId': currentUser.uid,
-        'senderName': currentUser.displayName ?? 'user',
-        'message': message,
-        'timestamp': FieldValue.serverTimestamp(),
-        'type': 'user',
-        'readBy': {},
-      });
+      batch.set(
+        _firestore
+            .collection(FirestoreConstants.messagesCollection)
+            .doc(messageId),
+        {
+          'messageId': messageId,
+          'chatId': activeChatId, // Sử dụng chatId mới nếu có
+          'senderId': currentUser.uid,
+          'senderName': currentUser.displayName ?? 'user',
+          'message': message,
+          'timestamp': FieldValue.serverTimestamp(),
+          'type': 'user',
+          'readBy': {},
+        },
+      );
 
       final activeChatDoc = await _firestore
-          .collection('chats')
+          .collection(FirestoreConstants.chatsCollection)
           .doc(activeChatId)
           .get();
       if (!activeChatDoc.exists) return 'Active chat not found';
@@ -388,13 +443,18 @@ class ChatService {
         (id) => id != currentUser.uid,
       );
 
-      batch.update(_firestore.collection('chats').doc(activeChatId), {
-        'lastMessage': message,
-        'lastMessageTime': FieldValue.serverTimestamp(),
-        'lastSenderId': currentUser.uid,
-        'unreadCount.$otherUserId': FieldValue.increment(1),
-        'unreadCount.${currentUser.uid}': 0,
-      });
+      batch.update(
+        _firestore
+            .collection(FirestoreConstants.chatsCollection)
+            .doc(activeChatId),
+        {
+          'lastMessage': message,
+          'lastMessageTime': FieldValue.serverTimestamp(),
+          'lastSenderId': currentUser.uid,
+          'unreadCount.$otherUserId': FieldValue.increment(1),
+          'unreadCount.${currentUser.uid}': 0,
+        },
+      );
 
       await batch.commit();
       return 'success';
@@ -437,24 +497,35 @@ class ChatService {
   ) async {
     try {
       final currentUser = _auth.currentUser!;
-      final messageId = _firestore.collection('messages').doc().id;
+      final messageId = _firestore
+          .collection(FirestoreConstants.messagesCollection)
+          .doc()
+          .id;
       final batch = _firestore.batch();
 
       // create image message
-      batch.set(_firestore.collection('messages').doc(messageId), {
-        'messageId': messageId,
-        'chatId': chatId,
-        'senderId': currentUser.uid,
-        'senderName': currentUser.displayName ?? 'user',
-        'message': caption ?? '',
-        'timestamp': FieldValue.serverTimestamp(),
-        'type': 'image',
-        'readBy': {},
-        'imageUrl': imageUrl,
-      });
+      batch.set(
+        _firestore
+            .collection(FirestoreConstants.messagesCollection)
+            .doc(messageId),
+        {
+          'messageId': messageId,
+          'chatId': chatId,
+          'senderId': currentUser.uid,
+          'senderName': currentUser.displayName ?? 'user',
+          'message': caption ?? '',
+          'timestamp': FieldValue.serverTimestamp(),
+          'type': 'image',
+          'readBy': {},
+          'imageUrl': imageUrl,
+        },
+      );
 
       // update chat with last message
-      final chatDoc = await _firestore.collection('chats').doc(chatId).get();
+      final chatDoc = await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .get();
       if (!chatDoc.exists) return 'Chat not found';
       final chatData = chatDoc.data()!;
       final participants = List<String>.from(chatData['participants']);
@@ -462,13 +533,16 @@ class ChatService {
         (id) => id != currentUser.uid,
       );
 
-      batch.update(_firestore.collection('chats').doc(chatId), {
-        'lastMessage': caption?.isNotEmpty == true ? caption! : '📸 Photo',
-        'lastMessageTime': FieldValue.serverTimestamp(),
-        'lastSenderId': currentUser.uid,
-        'unreadCount.$otherUserId': FieldValue.increment(1),
-        'unreadCount.${currentUser.uid}': 0,
-      });
+      batch.update(
+        _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
+        {
+          'lastMessage': caption?.isNotEmpty == true ? caption! : '📸 Photo',
+          'lastMessageTime': FieldValue.serverTimestamp(),
+          'lastSenderId': currentUser.uid,
+          'unreadCount.$otherUserId': FieldValue.increment(1),
+          'unreadCount.${currentUser.uid}': 0,
+        },
+      );
 
       await batch.commit();
       return 'success';
@@ -523,25 +597,36 @@ class ChatService {
   ) async {
     try {
       final currentUser = _auth.currentUser!;
-      final messageId = _firestore.collection('messages').doc().id;
+      final messageId = _firestore
+          .collection(FirestoreConstants.messagesCollection)
+          .doc()
+          .id;
       final batch = _firestore.batch();
 
       // create image message
-      batch.set(_firestore.collection('messages').doc(messageId), {
-        'messageId': messageId,
-        'chatId': chatId,
-        'senderId': currentUser.uid,
-        'senderName': currentUser.displayName ?? 'user',
-        'message': caption ?? '',
-        'timestamp': FieldValue.serverTimestamp(),
-        'type': 'image',
-        'readBy': {},
-        'imageUrl': imageUrls.first, // For backward compatibility
-        'imageUrls': imageUrls,
-      });
+      batch.set(
+        _firestore
+            .collection(FirestoreConstants.messagesCollection)
+            .doc(messageId),
+        {
+          'messageId': messageId,
+          'chatId': chatId,
+          'senderId': currentUser.uid,
+          'senderName': currentUser.displayName ?? 'user',
+          'message': caption ?? '',
+          'timestamp': FieldValue.serverTimestamp(),
+          'type': 'image',
+          'readBy': {},
+          'imageUrl': imageUrls.first, // For backward compatibility
+          'imageUrls': imageUrls,
+        },
+      );
 
       // update chat with last message
-      final chatDoc = await _firestore.collection('chats').doc(chatId).get();
+      final chatDoc = await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .get();
       if (!chatDoc.exists) return 'Chat not found';
       final chatData = chatDoc.data()!;
       final participants = List<String>.from(chatData['participants']);
@@ -549,15 +634,18 @@ class ChatService {
         (id) => id != currentUser.uid,
       );
 
-      batch.update(_firestore.collection('chats').doc(chatId), {
-        'lastMessage': caption?.isNotEmpty == true
-            ? caption!
-            : '📸 ${imageUrls.length} Photos',
-        'lastMessageTime': FieldValue.serverTimestamp(),
-        'lastSenderId': currentUser.uid,
-        'unreadCount.$otherUserId': FieldValue.increment(1),
-        'unreadCount.${currentUser.uid}': 0,
-      });
+      batch.update(
+        _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
+        {
+          'lastMessage': caption?.isNotEmpty == true
+              ? caption!
+              : '📸 ${imageUrls.length} Photos',
+          'lastMessageTime': FieldValue.serverTimestamp(),
+          'lastSenderId': currentUser.uid,
+          'unreadCount.$otherUserId': FieldValue.increment(1),
+          'unreadCount.${currentUser.uid}': 0,
+        },
+      );
 
       await batch.commit();
       return 'success';
@@ -619,25 +707,36 @@ class ChatService {
   ) async {
     try {
       final currentUser = _auth.currentUser!;
-      final messageId = _firestore.collection('messages').doc().id;
+      final messageId = _firestore
+          .collection(FirestoreConstants.messagesCollection)
+          .doc()
+          .id;
       final batch = _firestore.batch();
 
       // create audio message
-      batch.set(_firestore.collection('messages').doc(messageId), {
-        'messageId': messageId,
-        'chatId': chatId,
-        'senderId': currentUser.uid,
-        'senderName': currentUser.displayName ?? 'user',
-        'message': '🎤 Voice message',
-        'timestamp': FieldValue.serverTimestamp(),
-        'type': 'audio',
-        'readBy': {},
-        'audioUrl': audioUrl,
-        'audioDuration': audioDuration,
-      });
+      batch.set(
+        _firestore
+            .collection(FirestoreConstants.messagesCollection)
+            .doc(messageId),
+        {
+          'messageId': messageId,
+          'chatId': chatId,
+          'senderId': currentUser.uid,
+          'senderName': currentUser.displayName ?? 'user',
+          'message': '🎤 Voice message',
+          'timestamp': FieldValue.serverTimestamp(),
+          'type': 'audio',
+          'readBy': {},
+          'audioUrl': audioUrl,
+          'audioDuration': audioDuration,
+        },
+      );
 
       // update chat with last message
-      final chatDoc = await _firestore.collection('chats').doc(chatId).get();
+      final chatDoc = await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .get();
       if (!chatDoc.exists) return 'Chat not found';
       final chatData = chatDoc.data()!;
       final participants = List<String>.from(chatData['participants']);
@@ -645,13 +744,16 @@ class ChatService {
         (id) => id != currentUser.uid,
       );
 
-      batch.update(_firestore.collection('chats').doc(chatId), {
-        'lastMessage': '🎤 Voice message',
-        'lastMessageTime': FieldValue.serverTimestamp(),
-        'lastSenderId': currentUser.uid,
-        'unreadCount.$otherUserId': FieldValue.increment(1),
-        'unreadCount.${currentUser.uid}': 0,
-      });
+      batch.update(
+        _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
+        {
+          'lastMessage': '🎤 Voice message',
+          'lastMessageTime': FieldValue.serverTimestamp(),
+          'lastSenderId': currentUser.uid,
+          'unreadCount.$otherUserId': FieldValue.increment(1),
+          'unreadCount.${currentUser.uid}': 0,
+        },
+      );
 
       await batch.commit();
       return 'success';
@@ -688,26 +790,37 @@ class ChatService {
   }) async {
     try {
       final currenUser = _auth.currentUser!;
-      final messageId = _firestore.collection('messages').doc().id;
+      final messageId = _firestore
+          .collection(FirestoreConstants.messagesCollection)
+          .doc()
+          .id;
       final batch = _firestore.batch();
 
       // Create call history message
-      batch.set(_firestore.collection('messages').doc(messageId), {
-        'messageId': messageId,
-        'chatId': chatId,
-        'senderId': currenUser.uid,
-        'senderName': currenUser.displayName ?? 'user',
-        'message': isVideoCall ? 'Video call' : 'Audio Call',
-        'timestamp': FieldValue.serverTimestamp(),
-        'type': 'call',
-        'readBy': {},
-        'callType': isVideoCall ? 'video' : 'audio',
-        'callStatus': callStatus,
-        'callDuration': duration ?? 0, // Duration in seconds
-      });
+      batch.set(
+        _firestore
+            .collection(FirestoreConstants.messagesCollection)
+            .doc(messageId),
+        {
+          'messageId': messageId,
+          'chatId': chatId,
+          'senderId': currenUser.uid,
+          'senderName': currenUser.displayName ?? 'user',
+          'message': isVideoCall ? 'Video call' : 'Audio Call',
+          'timestamp': FieldValue.serverTimestamp(),
+          'type': 'call',
+          'readBy': {},
+          'callType': isVideoCall ? 'video' : 'audio',
+          'callStatus': callStatus,
+          'callDuration': duration ?? 0,
+        },
+      );
 
       // Update chat with last message
-      final chatDoc = await _firestore.collection('chats').doc(chatId).get();
+      final chatDoc = await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .get();
       if (!chatDoc.exists) return 'Chat not found';
 
       final chatData = chatDoc.data()!;
@@ -718,13 +831,16 @@ class ChatService {
       );
 
       if (otherUserId.isNotEmpty) {
-        batch.update(_firestore.collection('chats').doc(chatId), {
-          'lastMessage': isVideoCall ? '📹 Video call' : '📞 Audio call',
-          'lastMessageTime': FieldValue.serverTimestamp(),
-          'lastSenderId': currenUser.uid,
-          'unreadCount.$otherUserId': FieldValue.increment(1),
-          'unreadCount.${currenUser.uid}': 0,
-        });
+        batch.update(
+          _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
+          {
+            'lastMessage': isVideoCall ? '📹 Video call' : '📞 Audio call',
+            'lastMessageTime': FieldValue.serverTimestamp(),
+            'lastSenderId': currenUser.uid,
+            'unreadCount.$otherUserId': FieldValue.increment(1),
+            'unreadCount.${currenUser.uid}': 0,
+          },
+        );
       }
 
       await batch.commit();
@@ -742,7 +858,9 @@ class ChatService {
       final batch = _firestore.batch();
 
       // reset unread count first
-      final chatRef = _firestore.collection('chats').doc(chatId);
+      final chatRef = _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId);
       batch.update(chatRef, {
         'unreadCount.${currentUser.uid}': 0,
         'lastMessageTime.${currentUser.uid}': FieldValue.serverTimestamp(),
@@ -750,7 +868,7 @@ class ChatService {
 
       // then update individual messages
       final messagesQuery = await _firestore
-          .collection('messages')
+          .collection(FirestoreConstants.messagesCollection)
           .where('chatId', isEqualTo: chatId)
           .get();
 
@@ -774,51 +892,59 @@ class ChatService {
 
   // -----------TYPING INDICATOR-----------
   Stream<Map<String, bool>> getTypingStatus(String chatId) {
-    return _firestore.collection('chats').doc(chatId).snapshots().map((doc) {
-      if (!doc.exists) return <String, bool>{};
+    return _firestore
+        .collection(FirestoreConstants.chatsCollection)
+        .doc(chatId)
+        .snapshots()
+        .map((doc) {
+          if (!doc.exists) return <String, bool>{};
 
-      final data = doc.data() ?? {};
-      final typing = data['typing'] as Map<String, dynamic>? ?? {};
-      final typingTimestamp =
-          data['typingTimestamp'] as Map<String, dynamic>? ?? {};
+          final data = doc.data() ?? {};
+          final typing = data['typing'] as Map<String, dynamic>? ?? {};
+          final typingTimestamp =
+              data['typingTimestamp'] as Map<String, dynamic>? ?? {};
 
-      final result = <String, bool>{};
-      final now = DateTime.now();
-      typing.forEach((userId, isTyping) {
-        if (userId != _auth.currentUser!.uid) {
-          // check if typing status is recent (within 5 seconds)
+          final result = <String, bool>{};
+          final now = DateTime.now();
+          typing.forEach((userId, isTyping) {
+            if (userId != _auth.currentUser!.uid) {
+              // check if typing status is recent (within 5 seconds)
 
-          final timestamp = typingTimestamp[userId];
-          if (timestamp != null && isTyping == true) {
-            final typingTime = timestamp is Timestamp
-                ? timestamp.toDate()
-                : DateTime.now();
-            if ((now.difference(typingTime)).inSeconds < 5) {
-              result[userId] = true;
+              final timestamp = typingTimestamp[userId];
+              if (timestamp != null && isTyping == true) {
+                final typingTime = timestamp is Timestamp
+                    ? timestamp.toDate()
+                    : DateTime.now();
+                if ((now.difference(typingTime)).inSeconds < 5) {
+                  result[userId] = true;
+                }
+              }
             }
-          }
-        }
-      });
-      return result;
-    });
+          });
+          return result;
+        });
   }
 
   Future<void> setTypingStatus(String chatId, bool isTyping) async {
     if (_auth.currentUser!.uid.isEmpty) return;
 
     try {
-      await _firestore.collection('chats').doc(chatId).update({
-        'typing.${_auth.currentUser!.uid}': isTyping,
-        'typingTimestamp.${_auth.currentUser!.uid}':
-            FieldValue.serverTimestamp(),
-      });
+      await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .update({
+            'typing.${_auth.currentUser!.uid}': isTyping,
+            'typingTimestamp.${_auth.currentUser!.uid}':
+                FieldValue.serverTimestamp(),
+          });
 
       // only set cleanup timer when stopping typing
       if (!isTyping) {
         Future.delayed(Duration(seconds: 1), () async {
-          await _firestore.collection('chats').doc(chatId).update({
-            'typing.${_auth.currentUser!.uid}': false,
-          });
+          await _firestore
+              .collection(FirestoreConstants.chatsCollection)
+              .doc(chatId)
+              .update({'typing.${_auth.currentUser!.uid}': false});
         });
       }
     } catch (e) {

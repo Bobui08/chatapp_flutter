@@ -44,7 +44,7 @@ class _GalleryBottomSheetState extends State<GalleryBottomSheet> {
         // Get recent photos from the first album (usually "Recent")
         final List<AssetEntity> entities = await paths[0].getAssetListPaged(
           page: 0,
-          size: 100, // Load first 100 photos
+          size: 100,
         );
 
         setState(() {

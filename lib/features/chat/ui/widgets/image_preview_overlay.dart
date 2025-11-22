@@ -60,7 +60,7 @@ class _ImagePreviewOverlayState extends State<ImagePreviewOverlay> {
               await tempFile.writeAsBytes(bytes);
 
               if (mounted) {
-                Navigator.pop(context); // Close editor
+                Navigator.pop(context);
                 widget.onEditComplete(tempFile);
               }
             },
