@@ -1,25 +1,26 @@
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:chatapp_flutter/data/locals/cache_keys.dart';
+import 'package:chatapp_flutter/core/constants/app_storage_keys.dart';
 import 'package:chatapp_flutter/models/chat_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/models/user_profile_model.dart';
 import 'package:flutter/material.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-part 'shared_prefs_service.g.dart';
+part 'local_storage_service.g.dart';
 
 @Riverpod(keepAlive: true)
-SharedPrefsService sharedPrefsService(SharedPrefsServiceRef ref) {
+LocalStorageService localStorageService(LocalStorageServiceRef ref) {
   throw UnimplementedError(
-    'SharedPrefsService must be initialized in main.dart',
+    'LocalStorageService must be initialized in main.dart',
   );
 }
 
-class SharedPrefsService {
+class LocalStorageService {
   final SharedPreferences _prefs;
 
-  SharedPrefsService(this._prefs);
+  LocalStorageService(this._prefs);
 
   // 1. Draft Messages
   Future<void> saveDraft(String chatId, String text) async {
@@ -108,6 +109,67 @@ class SharedPrefsService {
 
   Future<void> clearSearchHistory() async {
     await _prefs.remove(CacheKeys.searchHistory);
+  }
+
+  // 4.5 Recent Search Users (Avatars)
+  Future<void> addRecentSearchUser(UserModel user) async {
+    try {
+      final users = getRecentSearchUsers();
+      // Remove if already exists to move to top
+      users.removeWhere((u) => u.uid == user.uid);
+      users.insert(0, user);
+
+      // Limit to 20
+      if (users.length > 20) {
+        users.removeRange(20, users.length);
+      }
+
+      final jsonList = users.map((u) {
+        final map = Map<String, dynamic>.from(u.toMap());
+        if (map['lastSeen'] is Timestamp) {
+          map['lastSeen'] = (map['lastSeen'] as Timestamp)
+              .toDate()
+              .toIso8601String();
+        }
+        return map;
+      }).toList();
+
+      final jsonString = jsonEncode(jsonList);
+      await _prefs.setString(CacheKeys.recentSearchUsers, jsonString);
+    } catch (e) {
+      debugPrint('Error adding recent search user: $e');
+    }
+  }
+
+  List<UserModel> getRecentSearchUsers() {
+    final jsonString = _prefs.getString(CacheKeys.recentSearchUsers);
+    if (jsonString == null) return [];
+    try {
+      final List<dynamic> jsonList = jsonDecode(jsonString);
+      return jsonList.map((json) => UserModel.fromMap(json)).toList();
+    } catch (e) {
+      debugPrint('Error decoding recent search users: $e');
+      return [];
+    }
+  }
+
+  Future<void> removeRecentSearchUser(String userId) async {
+    final users = getRecentSearchUsers();
+    users.removeWhere((u) => u.uid == userId);
+    final jsonList = users.map((u) {
+      final map = Map<String, dynamic>.from(u.toMap());
+      if (map['lastSeen'] is Timestamp) {
+        map['lastSeen'] = (map['lastSeen'] as Timestamp)
+            .toDate()
+            .toIso8601String();
+      }
+      return map;
+    }).toList();
+    await _prefs.setString(CacheKeys.recentSearchUsers, jsonEncode(jsonList));
+  }
+
+  Future<void> clearRecentSearchUsers() async {
+    await _prefs.remove(CacheKeys.recentSearchUsers);
   }
 
   // 5. Call Filter

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
+import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ionicons/ionicons.dart';
@@ -51,7 +51,7 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
   }
 
   void _loadDraft() {
-    final sharedPrefs = ref.read(sharedPrefsServiceProvider);
+    final sharedPrefs = ref.read(localStorageServiceProvider);
     final draft = sharedPrefs.getDraft(widget.chatId);
     if (draft != null && draft.isNotEmpty) {
       widget.messageController.text = draft;
@@ -64,7 +64,7 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
 
     if (_debounce?.isActive ?? false) _debounce!.cancel();
     _debounce = Timer(const Duration(milliseconds: 500), () {
-      final sharedPrefs = ref.read(sharedPrefsServiceProvider);
+      final sharedPrefs = ref.read(localStorageServiceProvider);
       if (value.isEmpty) {
         sharedPrefs.clearDraft(widget.chatId);
       } else {
@@ -75,7 +75,7 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
 
   void _onSendMessage() {
     widget.onSendMessage();
-    final sharedPrefs = ref.read(sharedPrefsServiceProvider);
+    final sharedPrefs = ref.read(localStorageServiceProvider);
     sharedPrefs.clearDraft(widget.chatId);
   }
 

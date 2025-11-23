@@ -6,7 +6,7 @@ part of 'theme_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$themeModeNotifierHash() => r'589ad6c680a659bc9ed3ab97a9edce7a2d37750e';
+String _$themeModeNotifierHash() => r'14747afa3ee09d0445865f263f0fa96309abc17b';
 
 /// See also [ThemeModeNotifier].
 @ProviderFor(ThemeModeNotifier)

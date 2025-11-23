@@ -1,5 +1,5 @@
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
-import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
+import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
 import 'package:chatapp_flutter/models/chat_model.dart';
 import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_status_provider.dart';
@@ -15,14 +15,9 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 
 class ChatListView extends ConsumerWidget {
-  final String searchQuery;
   final VoidCallback onRefresh;
 
-  const ChatListView({
-    super.key,
-    required this.searchQuery,
-    required this.onRefresh,
-  });
+  const ChatListView({super.key, required this.onRefresh});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,7 +30,7 @@ class ChatListView extends ConsumerWidget {
       },
       child: chats.when(
         data: (chatsList) {
-          if (chatsList.isEmpty && searchQuery.isEmpty) {
+          if (chatsList.isEmpty) {
             return const EmptyChatState();
           }
 
@@ -50,19 +45,6 @@ class ChatListView extends ConsumerWidget {
                   if (!snapshot.hasData) return const SizedBox();
 
                   final otherUser = snapshot.data!;
-
-                  // Filter based on search query
-                  if (searchQuery.isNotEmpty) {
-                    final name = otherUser.name?.toLowerCase() ?? '';
-                    final email = otherUser.email?.toLowerCase() ?? '';
-                    final lastMessage = chat.lastMessage.toLowerCase();
-
-                    if (!name.contains(searchQuery) &&
-                        !email.contains(searchQuery) &&
-                        !lastMessage.contains(searchQuery)) {
-                      return const SizedBox.shrink();
-                    }
-                  }
 
                   return ChatListTile(chat: chat, otherUser: otherUser);
                 },
@@ -178,7 +160,7 @@ class ChatListTile extends ConsumerWidget {
         ),
         subtitle: Consumer(
           builder: (context, ref, child) {
-            final sharedPrefs = ref.watch(sharedPrefsServiceProvider);
+            final sharedPrefs = ref.watch(localStorageServiceProvider);
             final draft = sharedPrefs.getDraft(chat.chatId);
 
             if (draft != null && draft.isNotEmpty) {

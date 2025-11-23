@@ -14,15 +14,19 @@ class TimestampConverter implements JsonConverter<DateTime, Timestamp> {
   Timestamp toJson(DateTime date) => Timestamp.fromDate(date);
 }
 
-class NullableTimestampConverter
-    implements JsonConverter<DateTime?, Timestamp?> {
+class NullableTimestampConverter implements JsonConverter<DateTime?, Object?> {
   const NullableTimestampConverter();
 
   @override
-  DateTime? fromJson(Timestamp? timestamp) => timestamp?.toDate();
+  DateTime? fromJson(Object? json) {
+    if (json == null) return null;
+    if (json is Timestamp) return json.toDate();
+    if (json is String) return DateTime.tryParse(json);
+    return null;
+  }
 
   @override
-  Timestamp? toJson(DateTime? date) =>
+  Object? toJson(DateTime? date) =>
       date == null ? null : Timestamp.fromDate(date);
 }
 

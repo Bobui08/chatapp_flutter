@@ -16,4 +16,7 @@ class CacheKeys {
 
   // Chat Preview
   static const recentChatsJson = 'recent_chats_json';
+
+  // Recent Search Users
+  static const recentSearchUsers = 'recent_search_users';
 }

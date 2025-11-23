@@ -10,7 +10,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:chatapp_flutter/core/providers/theme_provider.dart';
-import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
+import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,14 +19,14 @@ void main() async {
 
   // Initialize Shared Preferences
   final prefs = await SharedPreferences.getInstance();
-  final sharedPrefs = SharedPrefsService(prefs);
+  final sharedPrefs = LocalStorageService(prefs);
 
   // Request permissions for camera and microphone
   await requestPermission();
 
   runApp(
     ProviderScope(
-      overrides: [sharedPrefsServiceProvider.overrideWithValue(sharedPrefs)],
+      overrides: [localStorageServiceProvider.overrideWithValue(sharedPrefs)],
       child: const MyApp(),
     ),
   );

@@ -1,5 +1,5 @@
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
-import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
+import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/user_list_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,7 +55,7 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
 
   void _onSearchSubmitted(String value) {
     if (value.trim().isNotEmpty) {
-      ref.read(sharedPrefsServiceProvider).addToSearchHistory(value.trim());
+      ref.read(localStorageServiceProvider).addToSearchHistory(value.trim());
     }
     setState(() {
       _showHistory = false;
@@ -66,7 +66,7 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
   void _onHistoryItemTapped(String query) {
     _searchController.text = query;
     ref.read(searchQueryProvider.notifier).state = query;
-    ref.read(sharedPrefsServiceProvider).addToSearchHistory(query);
+    ref.read(localStorageServiceProvider).addToSearchHistory(query);
     setState(() {
       _showHistory = false;
     });
@@ -78,7 +78,7 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
     ref.watch(autoRefreshProvider);
     final users = ref.watch(filteredUsersProvider);
     final searchQuery = ref.watch(searchQueryProvider);
-    final sharedPrefs = ref.watch(sharedPrefsServiceProvider);
+    final sharedPrefs = ref.watch(localStorageServiceProvider);
     final searchHistory = sharedPrefs.getSearchHistory();
 
     return Scaffold(

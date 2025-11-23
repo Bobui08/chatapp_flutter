@@ -13,9 +13,7 @@ _$UserModelImpl _$$UserModelImplFromJson(Map<String, dynamic> json) =>
       email: json['email'] as String?,
       photoURL: json['photoURL'] as String?,
       isOnline: json['isOnline'] as bool?,
-      lastSeen: const NullableTimestampConverter().fromJson(
-        json['lastSeen'] as Timestamp?,
-      ),
+      lastSeen: const NullableTimestampConverter().fromJson(json['lastSeen']),
     );
 
 Map<String, dynamic> _$$UserModelImplToJson(_$UserModelImpl instance) =>

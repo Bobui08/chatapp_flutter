@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
+import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
 import 'package:flutter/material.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -8,13 +8,13 @@ part 'theme_provider.g.dart';
 class ThemeModeNotifier extends _$ThemeModeNotifier {
   @override
   ThemeMode build() {
-    final prefs = ref.watch(sharedPrefsServiceProvider);
+    final prefs = ref.watch(localStorageServiceProvider);
     return prefs.getThemeMode();
   }
 
   void setThemeMode(ThemeMode mode) {
     state = mode;
-    ref.read(sharedPrefsServiceProvider).saveThemeMode(mode);
+    ref.read(localStorageServiceProvider).saveThemeMode(mode);
   }
 
   void toggleTheme() {

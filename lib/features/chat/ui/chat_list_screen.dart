@@ -2,6 +2,7 @@ import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/chat_list_widgets.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/chat_list_item_widgets.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/story_widgets.dart';
+import 'package:chatapp_flutter/features/chat/ui/search_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,10 +14,6 @@ class ChatListScreen extends ConsumerStatefulWidget {
 }
 
 class _ChatListScreenState extends ConsumerState<ChatListScreen> {
-  final TextEditingController _searchController = TextEditingController();
-  final FocusNode _searchFocusNode = FocusNode();
-  String _searchQuery = '';
-
   @override
   void initState() {
     //  when screen loads, refresh chat and request providers
@@ -25,13 +22,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       ref.invalidate(chatsProvider);
     });
     super.initState();
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    _searchFocusNode.dispose();
-    super.dispose();
   }
 
   Future<void> _onRefresh() async {
@@ -55,30 +45,33 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       appBar: ChatListAppBar(requestCount: requestCount),
       body: Column(
         children: [
-          ChatSearchBar(
-            controller: _searchController,
-            focusNode: _searchFocusNode,
-            onChanged: (value) {
-              setState(() {
-                _searchQuery = value.toLowerCase();
-              });
+          GestureDetector(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (context) => const SearchScreen()),
+              );
             },
-            onClear: () {
-              _searchController.clear();
-              _searchFocusNode.unfocus();
-              setState(() {
-                _searchQuery = '';
-              });
-            },
-            searchQuery: _searchQuery,
-          ),
-          const StoriesSection(),
-          Expanded(
-            child: ChatListView(
-              searchQuery: _searchQuery,
-              onRefresh: _onRefresh,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
+                borderRadius: BorderRadius.circular(25),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.search, color: Colors.grey[400], size: 22),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Search here...',
+                    style: TextStyle(color: Colors.grey[400], fontSize: 14),
+                  ),
+                ],
+              ),
             ),
           ),
+          const StoriesSection(),
+          Expanded(child: ChatListView(onRefresh: _onRefresh)),
         ],
       ),
     );

@@ -10,8 +10,10 @@ import 'package:chatapp_flutter/features/chat/ui/widgets/chat_input_wrapper.dart
 import 'package:chatapp_flutter/features/chat/ui/widgets/chat_message_list.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/image_picker_handler.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/typing_handler_mixin.dart';
+import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   final String chatId;
@@ -78,9 +80,35 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
     handleTypingStop();
 
-    // reset the flag to allow marking as read for response
     final chatService = ref.read(chatServiceProvider);
-    final result = await chatService.sendChatMessage(widget.chatId, message);
+    String currentChatId = widget.chatId;
+
+    if (currentChatId.isEmpty) {
+      final newChatId = await chatService.getOrCreateNewConversation(
+        widget.otherUser.uid!,
+      );
+      if (newChatId.isNotEmpty) {
+        currentChatId = newChatId;
+        if (mounted) {
+          context.pushReplacement(
+            Routes.chat,
+            extra: {'chatId': newChatId, 'otherUser': widget.otherUser},
+          );
+        }
+      } else {
+        if (mounted) {
+          showAppSnackbar(
+            context: context,
+            type: SnackbarType.error,
+            description: "Failed to create conversation",
+          );
+        }
+        return;
+      }
+    }
+
+    // reset the flag to allow marking as read for response
+    final result = await chatService.sendChatMessage(currentChatId, message);
 
     if (result != 'success') {
       if (context.mounted) {

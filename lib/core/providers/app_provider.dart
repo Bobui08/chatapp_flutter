@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
+import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
 import 'package:chatapp_flutter/models/chat_model.dart';
 import 'package:chatapp_flutter/models/message_request_model.dart';
 import 'package:chatapp_flutter/models/user_model.dart';
@@ -126,7 +126,7 @@ final autoRefreshProvider = Provider.autoDispose<void>((ref) {
 // ---------------CHAT------------------------
 class ChatsNotifier extends StateNotifier<AsyncValue<List<ChatModel>>> {
   final ChatService _chatService;
-  final SharedPrefsService _sharedPrefs;
+  final LocalStorageService _sharedPrefs;
   StreamSubscription<List<ChatModel>>? _subscription;
 
   ChatsNotifier(this._chatService, this._sharedPrefs)
@@ -171,7 +171,7 @@ final chatsProvider =
       AsyncValue<List<ChatModel>>
     >((ref) {
       final chatService = ref.watch(chatServiceProvider);
-      final sharedPrefs = ref.watch(sharedPrefsServiceProvider);
+      final sharedPrefs = ref.watch(localStorageServiceProvider);
       return ChatsNotifier(chatService, sharedPrefs);
     });
 
@@ -213,6 +213,7 @@ class TypingNotifier extends StateNotifier<Map<String, bool>> {
   }
 
   void _listenToTypingStatus() {
+    if (chatId.isEmpty) return;
     _subscription?.cancel();
     _subscription = _chatService
         .getTypingStatus(chatId)

@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/core/services/supabase_service.dart';
-import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
+import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
 import 'package:chatapp_flutter/models/user_profile_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -16,7 +16,7 @@ part 'user_profile_provider.g.dart';
 class UserProfile extends _$UserProfile {
   @override
   ProfileState build() {
-    final sharedPrefs = ref.watch(sharedPrefsServiceProvider);
+    final sharedPrefs = ref.watch(localStorageServiceProvider);
 
     final cachedProfile = sharedPrefs.getCachedUserProfile();
     if (cachedProfile != null) {
@@ -84,7 +84,7 @@ class UserProfile extends _$UserProfile {
 
         state = newState;
 
-        ref.read(sharedPrefsServiceProvider).cacheUserProfile(newState);
+        ref.read(localStorageServiceProvider).cacheUserProfile(newState);
       } else {
         state = ProfileState(userId: currentUser.uid, isLoading: false);
       }
