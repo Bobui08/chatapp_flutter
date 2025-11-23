@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
+import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
 import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/gallery_bottom_sheet.dart';
 import 'package:flutter/material.dart';

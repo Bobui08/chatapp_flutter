@@ -1,5 +1,5 @@
-import 'package:chatapp_flutter/features/chat/model/message_model.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/models/message_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/utils/time_format.dart';
 import 'package:flutter/material.dart';
 

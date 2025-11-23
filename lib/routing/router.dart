@@ -1,8 +1,8 @@
 import 'package:chatapp_flutter/features/auth/ui/login_screen.dart';
 import 'package:chatapp_flutter/features/auth/ui/signup_screen.dart';
 import 'package:chatapp_flutter/features/call/call_screen.dart';
-import 'package:chatapp_flutter/features/chat/model/story_model.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/models/story_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/ui/add_story_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/chat_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/request_screen.dart';
@@ -21,7 +21,8 @@ final GoRouter router = GoRouter(
   redirect: (context, state) {
     final user = FirebaseAuth.instance.currentUser;
     final isLoggedIn = user != null;
-    final isLoggingIn = state.matchedLocation == Routes.login ||
+    final isLoggingIn =
+        state.matchedLocation == Routes.login ||
         state.matchedLocation == Routes.signup;
 
     // If not logged in and not on login/signup page, redirect to login
@@ -41,28 +42,22 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: Routes.login,
       name: 'login',
-      pageBuilder: (context, state) => MaterialPage(
-        key: state.pageKey,
-        child: const UserLoginScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(key: state.pageKey, child: const UserLoginScreen()),
     ),
     GoRoute(
       path: Routes.signup,
       name: 'signup',
-      pageBuilder: (context, state) => MaterialPage(
-        key: state.pageKey,
-        child: const SignupScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(key: state.pageKey, child: const SignupScreen()),
     ),
 
     // Main app route
     GoRoute(
       path: Routes.main,
       name: 'main',
-      pageBuilder: (context, state) => MaterialPage(
-        key: state.pageKey,
-        child: const AppMainScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(key: state.pageKey, child: const AppMainScreen()),
     ),
 
     // Chat routes
@@ -83,10 +78,8 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: Routes.request,
       name: 'request',
-      pageBuilder: (context, state) => MaterialPage(
-        key: state.pageKey,
-        child: const RequestScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(key: state.pageKey, child: const RequestScreen()),
     ),
     GoRoute(
       path: Routes.storyView,
@@ -102,28 +95,22 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: Routes.addStory,
       name: 'addStory',
-      pageBuilder: (context, state) => MaterialPage(
-        key: state.pageKey,
-        child: const AddStoryScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(key: state.pageKey, child: const AddStoryScreen()),
     ),
 
     // QR routes
     GoRoute(
       path: Routes.myQR,
       name: 'myQR',
-      pageBuilder: (context, state) => MaterialPage(
-        key: state.pageKey,
-        child: const MyQRScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(key: state.pageKey, child: const MyQRScreen()),
     ),
     GoRoute(
       path: Routes.scanQR,
       name: 'scanQR',
-      pageBuilder: (context, state) => MaterialPage(
-        key: state.pageKey,
-        child: const ScanQRScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(key: state.pageKey, child: const ScanQRScreen()),
     ),
 
     // Profile routes

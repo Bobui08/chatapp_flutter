@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/features/chat/model/message_model.dart';
+import 'package:chatapp_flutter/models/message_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';

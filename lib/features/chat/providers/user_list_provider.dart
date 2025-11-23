@@ -1,19 +1,23 @@
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
-import 'package:chatapp_flutter/features/chat/model/user_list_model.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
+import 'package:chatapp_flutter/models/user_list_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-class UserListNotifier extends StateNotifier<UserListTileState> {
-  final Ref ref;
-  final UserModel user;
+part 'user_list_provider.g.dart';
 
-  UserListNotifier(this.ref, this.user) : super(UserListTileState()) {
+@riverpod
+class UserList extends _$UserList {
+  @override
+  UserListTileState build(UserModel user) {
+    // Initialize and check relationship
     _checkRelationship();
+    return UserListTileState();
   }
 
-  //  check the status
+  /// Check the friendship/request status between current user and this user
   Future<void> _checkRelationship() async {
     final chatService = ref.read(chatServiceProvider);
     final currentUserId = FirebaseAuth.instance.currentUser!.uid;
@@ -72,6 +76,7 @@ class UserListNotifier extends StateNotifier<UserListTileState> {
     );
   }
 
+  /// Send a friend request to this user
   Future<String> sendRequest() async {
     state = state.copyWith(isLoading: true);
     final chatService = ref.read(chatServiceProvider);
@@ -95,6 +100,7 @@ class UserListNotifier extends StateNotifier<UserListTileState> {
     return result;
   }
 
+  /// Accept a friend request from this user
   Future<String> acceptRequest() async {
     if (state.pendingRequestId == null) return 'No request id';
     state = state.copyWith(isLoading: true);
@@ -111,7 +117,7 @@ class UserListNotifier extends StateNotifier<UserListTileState> {
         isRequestSender: false,
         pendingRequestId: null,
       );
-      // refresh providers
+      // Refresh providers
       ref.invalidate(requestsProvider);
       ref.invalidate(chatsProvider);
     } else {
@@ -120,13 +126,3 @@ class UserListNotifier extends StateNotifier<UserListTileState> {
     return result;
   }
 }
-
-// provider
-final userListProvider =
-    StateNotifierProvider.family<
-      UserListNotifier,
-      UserListTileState,
-      UserModel
-    >((ref, user) {
-      return UserListNotifier(ref, user);
-    });

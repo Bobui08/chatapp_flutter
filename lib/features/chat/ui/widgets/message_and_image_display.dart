@@ -1,5 +1,5 @@
-import 'package:chatapp_flutter/features/chat/model/message_model.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/models/message_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/audio_message_widget.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/image_full_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/message_status_icon.dart';

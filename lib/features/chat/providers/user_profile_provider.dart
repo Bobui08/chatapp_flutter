@@ -1,32 +1,41 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:chatapp_flutter/features/chat/model/user_profile_model.dart';
+import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/core/services/supabase_service.dart';
+import 'package:chatapp_flutter/models/user_profile_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-class ProfileNotifier extends StateNotifier<ProfileState> {
-  late final StreamSubscription<User?> _authSubscription;
+part 'user_profile_provider.g.dart';
 
-  ProfileNotifier() : super(ProfileState(isLoading: true)) {
-    _listenToAuthChanges();
-  }
-
-  // listen to firebase auth state changes
-  void _listenToAuthChanges() {
-    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((user) {
-      if (user != null) {
-        if (state.userId != user.uid) {
-          // only reload data if user is different
-          loadUserData(user);
+@riverpod
+class UserProfile extends _$UserProfile {
+  @override
+  ProfileState build() {
+    ref.listen(authStateProvider, (previous, next) {
+      next.whenData((user) {
+        if (user != null) {
+          if (state.userId != user.uid) {
+            loadUserData(user);
+          }
+        } else {
+          state = ProfileState(isLoading: false);
         }
-      } else {
-        state = ProfileState(isLoading: false);
+      });
+    });
+
+    // Initial check if user is already loaded in authStateProvider
+    final authState = ref.read(authStateProvider);
+    authState.whenData((user) {
+      if (user != null && state.userId != user.uid) {
+        loadUserData(user);
       }
     });
+
+    return ProfileState(isLoading: true);
   }
 
   // load user data from firebase
@@ -35,7 +44,7 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
 
     if (currentUser == null) {
       state = ProfileState(isLoading: false);
-      return Future.value();
+      return;
     }
 
     state = state.copyWith(isLoading: true);
@@ -71,7 +80,6 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
     } catch (e) {
       state = ProfileState(userId: currentUser.uid, isLoading: false);
     }
-    return Future.value();
   }
 
   // force refresh user data
@@ -139,16 +147,4 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       return false;
     }
   }
-
-  @override
-  void dispose() {
-    _authSubscription.cancel();
-    super.dispose();
-  }
 }
-
-// provider
-final userProfileProvider =
-    StateNotifierProvider<ProfileNotifier, ProfileState>((ref) {
-      return ProfileNotifier();
-    });

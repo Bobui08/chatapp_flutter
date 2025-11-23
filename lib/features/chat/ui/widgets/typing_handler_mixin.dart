@@ -14,7 +14,8 @@ mixin TypingHandlerMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   String get chatId;
 
   /// Get the typing provider for the chat
-  StateNotifierProvider<dynamic, Map<String, bool>> get typingProviderFamily;
+  AutoDisposeStateNotifierProvider<dynamic, Map<String, bool>>
+  get typingProviderFamily;
 
   /// Handle text change in the message input field
   void handleTextChange(String text) {
@@ -78,4 +79,3 @@ mixin TypingHandlerMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
   }
 }
-

@@ -1,5 +1,5 @@
-import 'package:chatapp_flutter/features/call-history/model/call_history_model.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/models/call_history_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -106,4 +106,3 @@ class CallHistoryService {
         });
   }
 }
-

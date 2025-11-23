@@ -1,5 +1,5 @@
 import 'package:chatapp_flutter/features/chat/providers/user_profile_provider.dart';
-import 'package:chatapp_flutter/features/qr/models/qr_data_model.dart';
+import 'package:chatapp_flutter/models/qr_data_model.dart';
 import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -92,7 +92,7 @@ class MyQRScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // User Info 
+                      // User Info
                       CircleAvatar(
                         radius: 50,
                         backgroundColor: Colors.white,
@@ -152,7 +152,7 @@ class MyQRScreen extends ConsumerWidget {
 
                       // Instructions
                       Container(
-                        width: 250 + 48, 
+                        width: 250 + 48,
                         padding: EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.2),

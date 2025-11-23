@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/features/call-history/model/call_history_model.dart';
+import 'package:chatapp_flutter/models/call_history_model.dart';
 import 'package:flutter/material.dart';
 
 class CallHistoryItem extends StatelessWidget {

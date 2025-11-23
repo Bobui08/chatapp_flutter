@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:chatapp_flutter/features/chat/model/chat_model.dart';
-import 'package:chatapp_flutter/features/chat/model/message_request_model.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/models/chat_model.dart';
+import 'package:chatapp_flutter/models/message_request_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,11 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // ---------------AUTH STATE------------------------
 final authStateProvider = StreamProvider<User?>((ref) {
   return FirebaseAuth.instance.authStateChanges();
-});
-
-// ---------------CHAT SERVICE------------------------
-final chatServiceProvider = Provider<ChatService>((ref) {
-  return ChatService();
 });
 
 // ---------------USER LIST TILE STATE------------------------
@@ -49,7 +44,10 @@ class UserNotifier extends StateNotifier<AsyncValue<List<UserModel>>> {
 }
 
 final usersProvider =
-    StateNotifierProvider<UserNotifier, AsyncValue<List<UserModel>>>((ref) {
+    StateNotifierProvider.autoDispose<
+      UserNotifier,
+      AsyncValue<List<UserModel>>
+    >((ref) {
       final chatService = ref.watch(chatServiceProvider);
       return UserNotifier(chatService);
     });
@@ -102,7 +100,7 @@ class RequestNotifier
 }
 
 final requestsProvider =
-    StateNotifierProvider<
+    StateNotifierProvider.autoDispose<
       RequestNotifier,
       AsyncValue<List<MessageRequestModel>>
     >((ref) {
@@ -111,7 +109,7 @@ final requestsProvider =
     });
 
 // ---------------AUTO REFRESH ON AUTH CHANGE------------------------
-final autoRefreshProvider = Provider<void>((ref) {
+final autoRefreshProvider = Provider.autoDispose<void>((ref) {
   ref.listen<AsyncValue<User?>>(authStateProvider, (prev, next) {
     next.whenData((user) {
       if (user != null) {
@@ -155,35 +153,40 @@ class ChatsNotifier extends StateNotifier<AsyncValue<List<ChatModel>>> {
 }
 
 final chatsProvider =
-    StateNotifierProvider<ChatsNotifier, AsyncValue<List<ChatModel>>>((ref) {
+    StateNotifierProvider.autoDispose<
+      ChatsNotifier,
+      AsyncValue<List<ChatModel>>
+    >((ref) {
       final chatService = ref.watch(chatServiceProvider);
       return ChatsNotifier(chatService);
     });
 
 // ---------------SEARCH------------------------
-final searchQueryProvider = StateProvider<String>((ref) {
+final searchQueryProvider = StateProvider.autoDispose<String>((ref) {
   return '';
 });
 
-final filteredUsersProvider = Provider<AsyncValue<List<UserModel>>>((ref) {
-  final users = ref.watch(usersProvider);
-  final query = ref.watch(searchQueryProvider);
-  return users.when(
-    data: (users) {
-      if (query.isEmpty) {
-        return AsyncValue.data(users);
-      }
-      return AsyncValue.data(
-        users.where((user) {
-          return user.name!.toLowerCase().contains(query.toLowerCase()) ||
-              user.email!.toLowerCase().contains(query.toLowerCase());
-        }).toList(),
-      );
-    },
-    error: (error, stackTrace) => AsyncValue.error(error, stackTrace),
-    loading: () => const AsyncLoading(),
-  );
-});
+final filteredUsersProvider = Provider.autoDispose<AsyncValue<List<UserModel>>>(
+  (ref) {
+    final users = ref.watch(usersProvider);
+    final query = ref.watch(searchQueryProvider);
+    return users.when(
+      data: (users) {
+        if (query.isEmpty) {
+          return AsyncValue.data(users);
+        }
+        return AsyncValue.data(
+          users.where((user) {
+            return user.name!.toLowerCase().contains(query.toLowerCase()) ||
+                user.email!.toLowerCase().contains(query.toLowerCase());
+          }).toList(),
+        );
+      },
+      error: (error, stackTrace) => AsyncValue.error(error, stackTrace),
+      loading: () => const AsyncLoading(),
+    );
+  },
+);
 
 // ---------------TYPING INDICATOR------------------------
 class TypingNotifier extends StateNotifier<Map<String, bool>> {
@@ -220,11 +223,8 @@ class TypingNotifier extends StateNotifier<Map<String, bool>> {
   }
 }
 
-final typingProvider =
-    StateNotifierProvider.family<TypingNotifier, Map<String, bool>, String>((
-      ref,
-      chatId,
-    ) {
+final typingProvider = StateNotifierProvider.autoDispose
+    .family<TypingNotifier, Map<String, bool>, String>((ref, chatId) {
       final chatService = ref.watch(chatServiceProvider);
       return TypingNotifier(chatService, chatId);
     });

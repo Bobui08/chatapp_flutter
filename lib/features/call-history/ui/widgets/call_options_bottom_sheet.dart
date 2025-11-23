@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/features/call-history/model/call_history_model.dart';
+import 'package:chatapp_flutter/models/call_history_model.dart';
 import 'package:chatapp_flutter/features/call-history/providers/call_history_provider.dart';
 import 'package:chatapp_flutter/features/call/call_helper.dart';
 import 'package:chatapp_flutter/routing/routes.dart';
@@ -13,21 +13,22 @@ class CallOptionsBottomSheet extends ConsumerWidget {
 
   const CallOptionsBottomSheet({super.key, required this.call});
 
-  void _makeCall(BuildContext context, bool isVideo) async {
+  void _makeCall(BuildContext context, WidgetRef ref, bool isVideo) async {
     if (call.otherUserId == null) return;
 
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
-    
+
     final userName = currentUser.displayName ?? 'User';
-    
+
     // Generate chatId for call history
     final chatId = generateChatID(currentUser.uid, call.otherUserId!);
 
     Navigator.pop(context);
-    
+
     await CallHelper.startCall(
       context: context,
+      ref: ref,
       userName: userName,
       isVideoCall: isVideo,
       chatId: chatId,
@@ -96,14 +97,14 @@ class CallOptionsBottomSheet extends ConsumerWidget {
             icon: Icons.videocam,
             title: 'Video Call',
             color: Colors.green,
-            onTap: () => _makeCall(context, true),
+            onTap: () => _makeCall(context, ref, true),
           ),
           _buildOption(
             context,
             icon: Icons.phone,
             title: 'Audio Call',
             color: Colors.blue,
-            onTap: () => _makeCall(context, false),
+            onTap: () => _makeCall(context, ref, false),
           ),
           _buildOption(
             context,

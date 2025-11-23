@@ -1,15 +1,21 @@
-class QRDataModel {
-  final String userId;
-  final String userName;
-  final String? photoURL;
-  final int timestamp;
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-  QRDataModel({
-    required this.userId,
-    required this.userName,
-    this.photoURL,
-    required this.timestamp,
-  });
+part 'qr_data_model.freezed.dart';
+part 'qr_data_model.g.dart';
+
+@freezed
+sealed class QRDataModel with _$QRDataModel {
+  const QRDataModel._();
+
+  const factory QRDataModel({
+    required String userId,
+    required String userName,
+    String? photoURL,
+    required int timestamp,
+  }) = _QRDataModel;
+
+  factory QRDataModel.fromJson(Map<String, dynamic> json) =>
+      _$QRDataModelFromJson(json);
 
   // Convert to JSON string for QR code
   String toQRString() {
@@ -43,4 +49,3 @@ class QRDataModel {
     return diff > 86400000;
   }
 }
-

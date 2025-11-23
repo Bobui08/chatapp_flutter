@@ -1,12 +1,15 @@
-import 'package:chatapp_flutter/features/auth/model/auth_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:chatapp_flutter/models/auth_model.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-class AuthFormNotifier extends StateNotifier<AuthFormState> {
-  AuthFormNotifier() : super(AuthFormState());
+part 'auth_form_provider.g.dart';
+
+@riverpod
+class AuthForm extends _$AuthForm {
+  @override
+  AuthFormState build() => AuthFormState();
+
   void togglePasswordVisibility() {
-    state = state.copyWith(
-      isPasswordHidden: !state.isPasswordHidden,
-    ); // trong flutter ta dùng toán tử copyWith chớ không dùng spread operator như react-native
+    state = state.copyWith(isPasswordHidden: !state.isPasswordHidden);
   }
 
   void updateName(String name) {
@@ -38,9 +41,3 @@ class AuthFormNotifier extends StateNotifier<AuthFormState> {
     state = state.copyWith(isLoading: isLoading);
   }
 }
-
-final authFormProvider = StateNotifierProvider<AuthFormNotifier, AuthFormState>(
-  (ref) {
-    return AuthFormNotifier();
-  },
-);

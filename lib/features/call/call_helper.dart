@@ -1,13 +1,15 @@
+import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
 import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/services/videosdk_service.dart';
-import '../../features/chat/services/chat_service.dart';
 
 class CallHelper {
   // Start a new call
   static Future<void> startCall({
     required BuildContext context,
+    required WidgetRef ref,
     required String userName,
     required bool isVideoCall,
     String? meetingId,
@@ -54,7 +56,7 @@ class CallHelper {
 
         // Save call history to Firestore if chatId is provided
         if (chatId != null && chatId.isNotEmpty) {
-          final chatService = ChatService();
+          final chatService = ref.read(chatServiceProvider);
           await chatService.addCallHistory(
             chatId: chatId,
             isVideoCall: isVideoCall,
@@ -78,12 +80,14 @@ class CallHelper {
   // Join an existing call
   static Future<void> joinCall({
     required BuildContext context,
+    required WidgetRef ref,
     required String meetingId,
     required String userName,
     required bool isVideoCall,
   }) async {
     await startCall(
       context: context,
+      ref: ref,
       userName: userName,
       isVideoCall: isVideoCall,
       meetingId: meetingId,

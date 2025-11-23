@@ -1,6 +1,6 @@
-import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
-import 'package:chatapp_flutter/features/qr/models/qr_data_model.dart';
+import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
+import 'package:chatapp_flutter/models/qr_data_model.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

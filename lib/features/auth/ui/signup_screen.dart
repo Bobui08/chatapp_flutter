@@ -1,6 +1,6 @@
 import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
 import 'package:chatapp_flutter/features/auth/services/auth_service.dart';
-import 'package:chatapp_flutter/features/auth/ui/view_model/auth_form_provider.dart';
+import 'package:chatapp_flutter/features/auth/providers/auth_form_provider.dart';
 import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +13,7 @@ class SignupScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final formState = ref.watch(authFormProvider);
     final formNotifer = ref.read(authFormProvider.notifier);
-    final authMethod = ref.read(authMethodProvider);
+    final authMethod = ref.read(authServiceProvider);
 
     void signup() async {
       formNotifer.setLoading(true);

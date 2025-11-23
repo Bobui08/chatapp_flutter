@@ -1,29 +1,46 @@
-import 'package:chatapp_flutter/features/call-history/model/call_history_model.dart';
+import 'package:chatapp_flutter/models/call_history_model.dart';
 import 'package:chatapp_flutter/features/call-history/services/call_history_service.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'call_history_provider.g.dart';
 
 // Service provider
-final callHistoryServiceProvider = Provider((ref) => CallHistoryService());
+@riverpod
+CallHistoryService callHistoryService(CallHistoryServiceRef ref) {
+  return CallHistoryService();
+}
 
 // Call history stream provider
-final callHistoryProvider = StreamProvider<List<CallHistoryModel>>((ref) {
+@riverpod
+Stream<List<CallHistoryModel>> callHistory(CallHistoryRef ref) {
   final service = ref.watch(callHistoryServiceProvider);
   return service.getCallHistory();
-});
+}
 
 // Search query provider
-final callHistorySearchQueryProvider = StateProvider<String>((ref) => '');
+@riverpod
+class CallHistorySearchQuery extends _$CallHistorySearchQuery {
+  @override
+  String build() => '';
+
+  void update(String query) => state = query;
+}
 
 // Filter type provider
 enum CallFilter { all, missed, outgoing, incoming, video }
 
-final callHistoryFilterProvider = StateProvider<CallFilter>(
-  (ref) => CallFilter.all,
-);
+@riverpod
+class CallHistoryFilter extends _$CallHistoryFilter {
+  @override
+  CallFilter build() => CallFilter.all;
+
+  void update(CallFilter filter) => state = filter;
+}
 
 // Filtered call history provider
-final filteredCallHistoryProvider = Provider<List<CallHistoryModel>>((ref) {
+@riverpod
+List<CallHistoryModel> filteredCallHistory(FilteredCallHistoryRef ref) {
   final callHistory = ref.watch(callHistoryProvider).value ?? [];
   final searchQuery = ref.watch(callHistorySearchQueryProvider).toLowerCase();
   final filter = ref.watch(callHistoryFilterProvider);
@@ -56,17 +73,40 @@ final filteredCallHistoryProvider = Provider<List<CallHistoryModel>>((ref) {
   }
 
   return filtered;
-});
+}
 
 // Selection mode provider
-final selectionModeProvider = StateProvider<bool>((ref) => false);
+@riverpod
+class SelectionMode extends _$SelectionMode {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+  void set(bool value) => state = value;
+}
 
 // Selected items provider
-final selectedCallsProvider = StateProvider<Set<String>>((ref) => {});
+@riverpod
+class SelectedCalls extends _$SelectedCalls {
+  @override
+  Set<String> build() => {};
+
+  void toggle(String id) {
+    if (state.contains(id)) {
+      state = {...state}..remove(id);
+    } else {
+      state = {...state, id};
+    }
+  }
+
+  void clear() => state = {};
+
+  void selectAll(List<String> ids) => state = Set.from(ids);
+}
 
 // Users for new call provider
-final usersForCallProvider = StreamProvider<List<UserModel>>((ref) {
+@riverpod
+Stream<List<UserModel>> usersForCall(UsersForCallRef ref) {
   final service = ref.watch(callHistoryServiceProvider);
   return service.getUsersForCall();
-});
-
+}

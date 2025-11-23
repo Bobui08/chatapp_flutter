@@ -1,10 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:chatapp_flutter/features/chat/model/story_model.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:chatapp_flutter/models/story_model.dart';
 
-// Provider to get all stories grouped by user
-final storiesProvider = StreamProvider<List<UserStories>>((ref) {
+part 'story_provider.g.dart';
+
+/// Provider to get all stories grouped by user
+@riverpod
+Stream<List<UserStories>> stories(StoriesRef ref) {
   final currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
   if (currentUserId == null) {
@@ -63,10 +66,11 @@ final storiesProvider = StreamProvider<List<UserStories>>((ref) {
 
         return userStoriesList;
       });
-});
+}
 
-// Provider to get current user's stories
-final myStoriesProvider = StreamProvider<List<StoryModel>>((ref) {
+/// Provider to get current user's stories
+@riverpod
+Stream<List<StoryModel>> myStories(MyStoriesRef ref) {
   final currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
   if (currentUserId == null) {
@@ -88,14 +92,14 @@ final myStoriesProvider = StreamProvider<List<StoryModel>>((ref) {
             .where((story) => !story.isExpired)
             .toList();
       });
-});
+}
 
-// Service class for story operations
+/// Service class for story operations
 class StoryService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  // Add a new story
+  /// Add a new story
   Future<void> addStory({
     required String mediaUrl,
     required String mediaType,
@@ -124,7 +128,7 @@ class StoryService {
     await _firestore.collection('stories').add(story.toMap());
   }
 
-  // Mark story as viewed
+  /// Mark story as viewed
   Future<void> markStoryAsViewed(String storyId) async {
     final currentUser = _auth.currentUser;
     if (currentUser == null) return;
@@ -134,12 +138,12 @@ class StoryService {
     });
   }
 
-  // Delete a story
+  /// Delete a story
   Future<void> deleteStory(String storyId) async {
     await _firestore.collection('stories').doc(storyId).delete();
   }
 
-  // Delete expired stories
+  /// Delete expired stories
   Future<void> cleanupExpiredStories() async {
     final expiredDate = DateTime.now().subtract(const Duration(hours: 24));
 
@@ -156,4 +160,5 @@ class StoryService {
   }
 }
 
-final storyServiceProvider = Provider<StoryService>((ref) => StoryService());
+@riverpod
+StoryService storyService(StoryServiceRef ref) => StoryService();

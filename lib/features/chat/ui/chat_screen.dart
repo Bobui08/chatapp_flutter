@@ -1,9 +1,10 @@
 import 'dart:async';
 
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
+import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
 import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
-import 'package:chatapp_flutter/features/chat/model/message_model.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/models/message_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/chat_app_bar.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/chat_input_wrapper.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/chat_message_list.dart';
@@ -37,8 +38,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   String get chatId => widget.chatId;
 
   @override
-  StateNotifierProvider<dynamic, Map<String, bool>> get typingProviderFamily =>
-      typingProvider(widget.chatId);
+  AutoDisposeStateNotifierProvider<dynamic, Map<String, bool>>
+  get typingProviderFamily => typingProvider(widget.chatId);
 
   @override
   void initState() {

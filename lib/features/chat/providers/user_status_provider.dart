@@ -1,10 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final userStatusProvider = StreamProvider.family<bool, String>(
-  (ref, uid) => FirebaseFirestore.instance
+part 'user_status_provider.g.dart';
+
+@riverpod
+Stream<bool> userStatus(UserStatusRef ref, String uid) {
+  return FirebaseFirestore.instance
       .collection('users')
       .doc(uid)
       .snapshots()
-      .map((snapshot) => snapshot.data()?['isOnline'] ?? false),
-);
+      .map((snapshot) => snapshot.data()?['isOnline'] ?? false);
+}

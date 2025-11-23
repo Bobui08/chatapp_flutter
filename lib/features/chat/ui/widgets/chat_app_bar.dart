@@ -1,6 +1,7 @@
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
+import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
 import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_status_provider.dart';
 
 import 'package:chatapp_flutter/features/chat/ui/widgets/video_audio_call_button.dart';
@@ -150,10 +151,24 @@ class ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
       ),
       actions: [
         // video call
-        actionButton(context, true, otherUser.uid!, otherUser.name!, chatId),
+        actionButton(
+          context,
+          ref,
+          true,
+          otherUser.uid!,
+          otherUser.name!,
+          chatId,
+        ),
         const SizedBox(width: 10),
         // audio call
-        actionButton(context, false, otherUser.uid!, otherUser.name!, chatId),
+        actionButton(
+          context,
+          ref,
+          false,
+          otherUser.uid!,
+          otherUser.name!,
+          chatId,
+        ),
         const SizedBox(width: 2),
         // popup menu -> unfriend option
         PopupMenuButton(

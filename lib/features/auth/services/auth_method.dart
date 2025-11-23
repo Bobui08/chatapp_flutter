@@ -4,10 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 class GoogleSignInService {
   static final FirebaseAuth _auth = FirebaseAuth.instance;
-  static final GoogleSignIn _googleSignIn = GoogleSignIn(
-    // IMPORTANT: For Flutter apps, don't set serverClientId manually
-    // Let it use the default from google-services.json
-  );
+  static final GoogleSignIn _googleSignIn = GoogleSignIn();
 
   // Sign in with Google
   static Future<UserCredential?> signInWithGoogle() async {

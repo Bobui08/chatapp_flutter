@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/features/chat/model/message_model.dart';
+import 'package:chatapp_flutter/models/message_model.dart';
 
 String formatDateHeader(DateTime? date) {
   //  Use current time if date is null (for new message)

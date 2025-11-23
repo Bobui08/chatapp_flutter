@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:chatapp_flutter/features/auth/ui/state/app_state_manager.dart';
+import 'package:chatapp_flutter/features/auth/providers/app_state_provider.dart';
 import 'package:chatapp_flutter/features/home/app_main_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,16 +17,17 @@ class _AuthenticationWrapperState extends ConsumerState<AuthenticationWrapper> {
 
   @override
   void initState() {
-    _initializedSession();
     super.initState();
+    _initializedSession();
   }
 
   Future<void> _initializedSession() async {
     try {
-      final appManager = ref.read(appStateManagerProvider);
+      final appStateNotifier = ref.read(appStateProvider.notifier);
+
       // Timeout 10s
       await Future.any([
-        appManager.initializeUserSession(),
+        appStateNotifier.initializeUserSession(),
         Future.delayed(
           const Duration(seconds: 10),
           () => throw TimeoutException("Session initialization timed out"),
@@ -39,7 +40,7 @@ class _AuthenticationWrapperState extends ConsumerState<AuthenticationWrapper> {
         });
       }
     } catch (e) {
-      print('Error initializing session: $e');
+      debugPrint('Error initializing session: $e');
       if (mounted) {
         setState(() {
           _isInitialized = true;
@@ -64,7 +65,7 @@ class _AuthenticationWrapperState extends ConsumerState<AuthenticationWrapper> {
         ),
       );
     }
-    // once initialized, show the main screen
+    // Once initialized, show the main screen
     return const AppMainScreen();
   }
 }

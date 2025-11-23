@@ -1,7 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-class AuthMethod {
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'auth_service.g.dart';
+
+class AuthService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
@@ -21,13 +24,12 @@ class AuthMethod {
       );
       // Update user profile
       await cred.user!.updateDisplayName(name);
-      // FIXED: Store user data with consistent field names
       await _firestore.collection("users").doc(cred.user!.uid).set({
         "uid": cred.user!.uid,
         "name": name,
         "email": email,
         "photoURL": null,
-        "isOnline": false, // Set to true when user signs up
+        "isOnline": false,
         "provider": "email",
         'lastSeen': FieldValue.serverTimestamp(),
         "createdAt": FieldValue.serverTimestamp(),
@@ -73,6 +75,7 @@ class AuthMethod {
   }
 }
 
-final authMethodProvider = Provider<AuthMethod>((ref) {
-  return AuthMethod();
-});
+@riverpod
+AuthService authService(AuthServiceRef ref) {
+  return AuthService();
+}

@@ -1,6 +1,6 @@
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
-import 'package:chatapp_flutter/features/chat/model/chat_model.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/models/chat_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_status_provider.dart';
 import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/empty_chat_state.dart';
@@ -94,7 +94,7 @@ class ChatListTile extends ConsumerWidget {
   const ChatListTile({super.key, required this.chat, required this.otherUser});
 
   void _deleteWithUndo(BuildContext context, WidgetRef ref) async {
-    final chatService = ChatService();
+    final chatService = ref.read(chatServiceProvider);
     bool isUndone = false;
 
     // Ẩn chat khỏi UI ngay lập tức

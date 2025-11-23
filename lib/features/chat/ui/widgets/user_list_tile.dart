@@ -1,6 +1,6 @@
 import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
-import 'package:chatapp_flutter/features/chat/model/user_list_model.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/models/user_list_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_list_provider.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_status_provider.dart';
 import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
@@ -57,7 +57,7 @@ class UserListTile extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     UserListTileState state,
-    UserListNotifier notifier,
+    UserList notifier,
   ) {
     if (state.isLoading) {
       // show loading
@@ -70,7 +70,7 @@ class UserListTile extends ConsumerWidget {
     // already friends -> show "chat" button
     if (state.areFriends) {
       return MaterialButton(
-        onPressed: () => _navigateToChat(context),
+        onPressed: () => _navigateToChat(context, ref),
         color: Colors.green,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -189,9 +189,9 @@ class UserListTile extends ConsumerWidget {
   }
 
   // Navigator to chat screen when "Chat button clicked"
-  Future<void> _navigateToChat(BuildContext context) async {
+  Future<void> _navigateToChat(BuildContext context, WidgetRef ref) async {
     try {
-      final chatService = ChatService();
+      final chatService = ref.read(chatServiceProvider);
 
       // Sử dụng getOrCreateNewConversation để tạo conversation mới nếu cái cũ đã bị soft delete
       final chatId = await chatService.getOrCreateNewConversation(user.uid!);

@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/features/chat/model/message_model.dart';
+import 'package:chatapp_flutter/models/message_model.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/audio_recording_bar.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/image_picker_handler.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/message_input_bar.dart';

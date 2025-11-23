@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
-import 'package:chatapp_flutter/features/chat/model/message_model.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
+import 'package:chatapp_flutter/models/message_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/call_history.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/message_and_image_display.dart';
 import 'package:chatapp_flutter/utils/data_time_helper.dart';
@@ -51,7 +52,7 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
   Widget build(BuildContext context) {
     final chatService = ref.read(chatServiceProvider);
 
-    return StreamBuilder(
+    return StreamBuilder<List<MessageModel>>(
       stream: chatService.getChatMessages(widget.chatId),
       builder: (context, snapshot) {
         // loading - only show if no data yet

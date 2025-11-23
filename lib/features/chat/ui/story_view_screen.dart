@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:video_player/video_player.dart';
-import 'package:chatapp_flutter/features/chat/model/story_model.dart';
+import 'package:chatapp_flutter/models/story_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/story_provider.dart';
 
 class StoryViewScreen extends ConsumerStatefulWidget {

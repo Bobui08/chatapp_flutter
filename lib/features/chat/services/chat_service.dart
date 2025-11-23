@@ -1,14 +1,22 @@
 import 'dart:io';
 import 'package:chatapp_flutter/core/constants/firestore_constants.dart';
 
-import 'package:chatapp_flutter/features/chat/model/chat_model.dart';
-import 'package:chatapp_flutter/features/chat/model/message_model.dart';
-import 'package:chatapp_flutter/features/chat/model/message_request_model.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/models/chat_model.dart';
+import 'package:chatapp_flutter/models/message_model.dart';
+import 'package:chatapp_flutter/models/message_request_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/utils/chat_id.dart';
 import 'package:chatapp_flutter/core/services/supabase_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'chat_service.g.dart';
+
+@riverpod
+ChatService chatService(ChatServiceRef ref) {
+  return ChatService();
+}
 
 class ChatService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;

@@ -1,5 +1,5 @@
 import 'package:chatapp_flutter/features/call-history/providers/call_history_provider.dart';
-import 'package:chatapp_flutter/features/chat/model/user_model.dart';
+import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/call/call_helper.dart';
 import 'package:chatapp_flutter/utils/chat_id.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -19,19 +19,20 @@ class _NewCallBottomSheetState extends ConsumerState<NewCallBottomSheet> {
   void _makeCall(UserModel user, bool isVideo) async {
     final userId = user.uid;
     if (userId == null || userId.isEmpty) return;
-    
+
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return;
-    
+
     final userName = currentUser.displayName ?? 'User';
-    
+
     // Generate chatId for call history
     final chatId = generateChatID(currentUser.uid, userId);
 
     Navigator.pop(context);
-    
+
     await CallHelper.startCall(
       context: context,
+      ref: ref,
       userName: userName,
       isVideoCall: isVideo,
       chatId: chatId,
