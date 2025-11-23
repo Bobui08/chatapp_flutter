@@ -1,7 +1,6 @@
-import 'package:chatapp_flutter/common/providers/app_provider.dart';
 import 'package:chatapp_flutter/firebase_options.dart';
-import 'package:chatapp_flutter/common/services/supabase_service.dart';
-import 'package:chatapp_flutter/common/ui/widgets/splash-screen.dart';
+import 'package:chatapp_flutter/core/services/supabase_service.dart';
+import 'package:chatapp_flutter/features/common/widgets/splash-screen.dart';
 import 'package:chatapp_flutter/routing/router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,10 +13,10 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await SupabaseService.initialize();
-  
+
   // Request permissions for camera and microphone
   await requestPermission();
-  
+
   runApp(const ProviderScope(child: MyApp()));
 }
 

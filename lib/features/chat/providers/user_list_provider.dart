@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/common/providers/app_provider.dart';
+import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/chat/model/user_list_model.dart';
 import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';

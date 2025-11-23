@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/common/providers/app_provider.dart';
+import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/auth/services/google_auth_service.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_list_provider.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_profile_provider.dart';

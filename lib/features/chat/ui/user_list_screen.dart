@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/common/providers/app_provider.dart';
+import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/user_list_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

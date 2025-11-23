@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/common/providers/app_provider.dart';
+import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/chat_list_widgets.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/chat_list_item_widgets.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/story_widgets.dart';

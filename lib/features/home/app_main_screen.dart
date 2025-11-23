@@ -1,5 +1,5 @@
-import 'package:chatapp_flutter/common/ui/animations/bubble_highlight.dart';
-import 'package:chatapp_flutter/common/ui/widgets/fan_out_menu.dart';
+import 'package:chatapp_flutter/features/common/animations/bubble_highlight.dart';
+import 'package:chatapp_flutter/features/common/widgets/fan_out_menu.dart';
 import 'package:chatapp_flutter/features/chat/ui/chat_list_screen.dart';
 import 'package:chatapp_flutter/features/call-history/ui/call_history_screen.dart';
 import 'package:chatapp_flutter/features/profile/ui/profile_screen.dart';

@@ -7,7 +7,7 @@ import 'package:video_player/video_player.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:chatapp_flutter/features/chat/providers/story_provider.dart';
 import 'package:path/path.dart' as path;
-import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
+import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
 
 class AddStoryScreen extends ConsumerStatefulWidget {
   const AddStoryScreen({super.key});

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:chatapp_flutter/features/chat/model/user_profile_model.dart';
-import 'package:chatapp_flutter/common/services/supabase_service.dart';
+import 'package:chatapp_flutter/core/services/supabase_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -117,7 +117,9 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       }
 
       if (publicUrl == null) {
-        throw Exception('Failed to upload image to Supabase. Please check bucket permissions.');
+        throw Exception(
+          'Failed to upload image to Supabase. Please check bucket permissions.',
+        );
       }
 
       print("File uploaded successfully. URL: $publicUrl");
@@ -133,10 +135,7 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       return true;
     } catch (e) {
       print("Error uploading profile picture: $e");
-      state = state.copyWith(
-        isUpLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isUpLoading: false, error: e.toString());
       return false;
     }
   }

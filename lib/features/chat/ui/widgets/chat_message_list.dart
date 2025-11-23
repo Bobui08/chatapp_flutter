@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:chatapp_flutter/common/providers/app_provider.dart';
+import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/chat/model/message_model.dart';
 import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/call_history.dart';
@@ -9,7 +9,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Widget for displaying the chat message list
 class ChatMessageList extends ConsumerStatefulWidget {
   final String chatId;
   final UserModel otherUser;

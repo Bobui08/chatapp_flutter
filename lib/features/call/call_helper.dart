@@ -1,7 +1,7 @@
 import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../common/services/videosdk_service.dart';
+import '../../core/services/videosdk_service.dart';
 import '../../features/chat/services/chat_service.dart';
 
 class CallHelper {
@@ -18,9 +18,7 @@ class CallHelper {
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) => const Center(
-          child: CircularProgressIndicator(),
-        ),
+        builder: (context) => const Center(child: CircularProgressIndicator()),
       );
 
       // Create or validate meeting
@@ -30,9 +28,9 @@ class CallHelper {
         if (!isValid) {
           if (context.mounted) {
             Navigator.pop(context); // Close loading
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Invalid meeting ID')),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Invalid meeting ID')));
           }
           return;
         }
@@ -43,7 +41,7 @@ class CallHelper {
 
       if (context.mounted) {
         context.pop(); // Close loading
-        
+
         // Navigate to call screen and wait for result
         final callDuration = await context.push<int>(
           Routes.call,
@@ -60,8 +58,8 @@ class CallHelper {
           await chatService.addCallHistory(
             chatId: chatId,
             isVideoCall: isVideoCall,
-            callStatus: callDuration != null && callDuration > 0 
-                ? 'answered' 
+            callStatus: callDuration != null && callDuration > 0
+                ? 'answered'
                 : 'cancelled',
             duration: callDuration ?? 0,
           );
@@ -70,9 +68,9 @@ class CallHelper {
     } catch (e) {
       if (context.mounted) {
         context.pop(); // Close loading
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error starting call: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error starting call: $e')));
       }
     }
   }

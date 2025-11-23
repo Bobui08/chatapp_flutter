@@ -5,7 +5,7 @@ import 'splash/splash_painters.dart';
 import 'splash/splash_avatar_card.dart';
 import 'splash/splash_page_content.dart';
 import 'splash/splash_progress_button.dart';
-import '../../../constants/splash_data.dart';
+import '../../../core/constants/splash_data.dart';
 
 class SplashScreen extends StatefulWidget {
   final VoidCallback onFinished;

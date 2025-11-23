@@ -1,5 +1,5 @@
 // ignore_for_file: use_build_context_synchronously
-import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
+import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
 import 'package:chatapp_flutter/features/auth/services/auth_service.dart';
 import 'package:chatapp_flutter/features/auth/services/auth_method.dart';
 import 'package:chatapp_flutter/features/auth/services/facebook_auth_service.dart';

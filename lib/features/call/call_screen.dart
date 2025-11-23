@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:videosdk/videosdk.dart';
-import '../../common/services/videosdk_service.dart';
+import '../../core/services/videosdk_service.dart';
 
 class CallScreen extends StatefulWidget {
   final String meetingId;

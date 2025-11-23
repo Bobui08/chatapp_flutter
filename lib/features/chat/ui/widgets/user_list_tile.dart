@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
+import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
 import 'package:chatapp_flutter/features/chat/model/user_list_model.dart';
 import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_list_provider.dart';
@@ -208,13 +208,7 @@ class UserListTile extends ConsumerWidget {
       }
 
       if (context.mounted) {
-        context.push(
-          Routes.chat,
-          extra: {
-            'chatId': chatId,
-            'otherUser': user,
-          },
-        );
+        context.push(Routes.chat, extra: {'chatId': chatId, 'otherUser': user});
       }
     } catch (e) {
       if (context.mounted) {

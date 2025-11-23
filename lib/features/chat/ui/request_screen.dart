@@ -1,5 +1,5 @@
-import 'package:chatapp_flutter/common/providers/app_provider.dart';
-import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
+import 'package:chatapp_flutter/core/providers/app_provider.dart';
+import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

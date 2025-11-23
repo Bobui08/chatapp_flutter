@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
+import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
 import 'package:chatapp_flutter/features/auth/services/auth_service.dart';
 import 'package:chatapp_flutter/features/auth/ui/view_model/auth_form_provider.dart';
 import 'package:chatapp_flutter/routing/routes.dart';

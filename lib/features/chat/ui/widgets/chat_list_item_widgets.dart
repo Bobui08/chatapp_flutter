@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/common/providers/app_provider.dart';
+import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/chat/model/chat_model.dart';
 import 'package:chatapp_flutter/features/chat/model/user_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_status_provider.dart';
@@ -189,10 +189,7 @@ class ChatListTile extends ConsumerWidget {
         trailing: _buildTrailing(shouldShowUnread, unreadCount),
         onTap: () => context.push(
           Routes.chat,
-          extra: {
-            'chatId': chat.chatId,
-            'otherUser': otherUser,
-          },
+          extra: {'chatId': chat.chatId, 'otherUser': otherUser},
         ),
       ),
     );

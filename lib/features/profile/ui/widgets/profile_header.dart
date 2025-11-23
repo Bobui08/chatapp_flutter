@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/common/ui/widgets/snackbar_helper.dart';
+import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
 import 'package:flutter/material.dart';
 
 class ProfileHeader extends StatelessWidget {

@@ -1,4 +1,4 @@
-import 'package:chatapp_flutter/features/auth/models/auth_model.dart';
+import 'package:chatapp_flutter/features/auth/model/auth_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AuthFormNotifier extends StateNotifier<AuthFormState> {
