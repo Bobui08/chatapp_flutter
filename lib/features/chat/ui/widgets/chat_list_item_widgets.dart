@@ -1,4 +1,5 @@
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
+import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
 import 'package:chatapp_flutter/models/chat_model.dart';
 import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/user_status_provider.dart';
@@ -13,7 +14,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 
-/// Chat list view with pull-to-refresh functionality
 class ChatListView extends ConsumerWidget {
   final String searchQuery;
   final VoidCallback onRefresh;
@@ -176,21 +176,45 @@ class ChatListTile extends ConsumerWidget {
             fontWeight: shouldShowUnread ? FontWeight.bold : FontWeight.normal,
           ),
         ),
-        subtitle: Text(
-          chat.lastMessage.isNotEmpty
-              ? chat.lastMessage
-              : "You can now start to chat",
-          style: TextStyle(
-            fontWeight: shouldShowUnread ? FontWeight.bold : FontWeight.normal,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        subtitle: Consumer(
+          builder: (context, ref, child) {
+            final sharedPrefs = ref.watch(sharedPrefsServiceProvider);
+            final draft = sharedPrefs.getDraft(chat.chatId);
+
+            if (draft != null && draft.isNotEmpty) {
+              return Text(
+                'Draft: $draft',
+                style: const TextStyle(
+                  color: Colors.red,
+                  fontStyle: FontStyle.italic,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              );
+            }
+
+            return Text(
+              chat.lastMessage.isNotEmpty
+                  ? chat.lastMessage
+                  : "You can now start to chat",
+              style: TextStyle(
+                fontWeight: shouldShowUnread
+                    ? FontWeight.bold
+                    : FontWeight.normal,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            );
+          },
         ),
         trailing: _buildTrailing(shouldShowUnread, unreadCount),
-        onTap: () => context.push(
-          Routes.chat,
-          extra: {'chatId': chat.chatId, 'otherUser': otherUser},
-        ),
+        onTap: () {
+          FocusScope.of(context).unfocus();
+          context.push(
+            Routes.chat,
+            extra: {'chatId': chat.chatId, 'otherUser': otherUser},
+          );
+        },
       ),
     );
   }

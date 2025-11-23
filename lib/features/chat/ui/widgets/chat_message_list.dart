@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
 import 'package:chatapp_flutter/models/message_model.dart';
 import 'package:chatapp_flutter/models/user_model.dart';
@@ -70,24 +69,18 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
         return ValueListenableBuilder<List<MessageModel>>(
           valueListenable: widget.pendingMessages,
           builder: (context, pendingMessagesList, child) {
-            // Combine messages: pending first (newest), then Firestore messages
-            // Don't filter - just combine and deduplicate by messageId
             final allMessagesMap = <String, MessageModel>{};
 
-            // Add Firestore messages first (they have priority)
             for (final msg in firestoreMessages) {
               allMessagesMap[msg.messageId] = msg;
             }
 
-            // Add pending messages only if messageId doesn't exist
-            // This ensures Firestore messages take priority over pending messages
             for (final msg in pendingMessagesList) {
               if (!allMessagesMap.containsKey(msg.messageId)) {
                 allMessagesMap[msg.messageId] = msg;
               }
             }
 
-            // Convert back to list and sort by timestamp (newest first)
             final allMessages = allMessagesMap.values.toList()
               ..sort((a, b) {
                 if (a.timestamp == null) return 1;

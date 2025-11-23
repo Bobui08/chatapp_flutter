@@ -97,7 +97,7 @@ final callHistorySearchQueryProvider =
     );
 
 typedef _$CallHistorySearchQuery = AutoDisposeNotifier<String>;
-String _$callHistoryFilterHash() => r'672b0327e12093403b1b8fbb71f4bc01ef6fdf0f';
+String _$callHistoryFilterHash() => r'87684f613a4941212e28c933d84a07a8f3af2ea9';
 
 /// See also [CallHistoryFilter].
 @ProviderFor(CallHistoryFilter)

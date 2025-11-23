@@ -414,7 +414,7 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
                                       : Transform.translate(
                                           offset: const Offset(0, 12),
                                           child: SvgPicture.asset(
-                                            'assets/facebook.svg',
+                                            'assets/images/facebook.svg',
                                             width: 50,
                                             height: 50,
                                           ),
@@ -465,7 +465,7 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
                                           child: Transform.translate(
                                             offset: const Offset(0, 2),
                                             child: SvgPicture.asset(
-                                              'assets/google.svg',
+                                              'assets/images/google.svg',
                                               width: 26,
                                               height: 26,
                                             ),

@@ -14,6 +14,7 @@ class ChatListScreen extends ConsumerStatefulWidget {
 
 class _ChatListScreenState extends ConsumerState<ChatListScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   String _searchQuery = '';
 
   @override
@@ -29,6 +30,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -55,6 +57,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         children: [
           ChatSearchBar(
             controller: _searchController,
+            focusNode: _searchFocusNode,
             onChanged: (value) {
               setState(() {
                 _searchQuery = value.toLowerCase();
@@ -62,6 +65,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
             },
             onClear: () {
               _searchController.clear();
+              _searchFocusNode.unfocus();
               setState(() {
                 _searchQuery = '';
               });

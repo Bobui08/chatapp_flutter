@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'splash_painters.dart';
+import 'onboarding_painters.dart';
 
 class SplashPageContent extends StatelessWidget {
   final Size size;
@@ -99,10 +99,7 @@ class SplashPageContent extends StatelessWidget {
                   height: 2,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [
-                        Colors.grey.shade300,
-                        const Color(0xFF00BFA5),
-                      ],
+                      colors: [Colors.grey.shade300, const Color(0xFF00BFA5)],
                     ),
                   ),
                 ),
@@ -120,10 +117,7 @@ class SplashPageContent extends StatelessWidget {
                   height: 2,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [
-                        const Color(0xFF00BFA5),
-                        Colors.grey.shade300,
-                      ],
+                      colors: [const Color(0xFF00BFA5), Colors.grey.shade300],
                     ),
                   ),
                 ),
@@ -151,4 +145,3 @@ class SplashPageContent extends StatelessWidget {
     );
   }
 }
-

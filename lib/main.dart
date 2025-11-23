@@ -1,6 +1,6 @@
-import 'package:chatapp_flutter/firebase_options.dart';
+import 'package:chatapp_flutter/core/firebase/firebase_options.dart';
 import 'package:chatapp_flutter/core/services/supabase_service.dart';
-import 'package:chatapp_flutter/features/common/widgets/splash-screen.dart';
+import 'package:chatapp_flutter/features/onboarding/onboarding-screen.dart';
 import 'package:chatapp_flutter/routing/router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,15 +9,27 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:chatapp_flutter/core/providers/theme_provider.dart';
+import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await SupabaseService.initialize();
 
+  // Initialize Shared Preferences
+  final prefs = await SharedPreferences.getInstance();
+  final sharedPrefs = SharedPrefsService(prefs);
+
   // Request permissions for camera and microphone
   await requestPermission();
 
-  runApp(const ProviderScope(child: MyApp()));
+  runApp(
+    ProviderScope(
+      overrides: [sharedPrefsServiceProvider.overrideWithValue(sharedPrefs)],
+      child: const MyApp(),
+    ),
+  );
 }
 
 Future<void> requestPermission() async {
@@ -80,6 +92,8 @@ class _MyAppState extends ConsumerState<MyApp> {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeModeNotifierProvider);
+
     if (_isLoading) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -87,6 +101,8 @@ class _MyAppState extends ConsumerState<MyApp> {
           textTheme: GoogleFonts.manropeTextTheme(),
           fontFamily: GoogleFonts.manrope().fontFamily,
         ),
+        darkTheme: ThemeData.dark(),
+        themeMode: themeMode,
         home: const Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
@@ -98,6 +114,8 @@ class _MyAppState extends ConsumerState<MyApp> {
           textTheme: GoogleFonts.manropeTextTheme(),
           fontFamily: GoogleFonts.manrope().fontFamily,
         ),
+        darkTheme: ThemeData.dark(),
+        themeMode: themeMode,
         home: SplashScreen(onFinished: _onSplashFinished),
       );
     }
@@ -108,6 +126,8 @@ class _MyAppState extends ConsumerState<MyApp> {
         textTheme: GoogleFonts.manropeTextTheme(),
         fontFamily: GoogleFonts.manrope().fontFamily,
       ),
+      darkTheme: ThemeData.dark(),
+      themeMode: themeMode,
       routerConfig: router,
     );
   }

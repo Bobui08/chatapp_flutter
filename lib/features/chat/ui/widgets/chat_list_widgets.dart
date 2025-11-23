@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ionicons/ionicons.dart';
 
-/// Chat List AppBar with title and notification badge
 class ChatListAppBar extends StatelessWidget implements PreferredSizeWidget {
   final int requestCount;
   final VoidCallback? onEditTap;
@@ -78,6 +77,7 @@ class ChatListAppBar extends StatelessWidget implements PreferredSizeWidget {
 /// Search bar for filtering chats
 class ChatSearchBar extends StatelessWidget {
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
   final String searchQuery;
@@ -85,6 +85,7 @@ class ChatSearchBar extends StatelessWidget {
   const ChatSearchBar({
     super.key,
     required this.controller,
+    this.focusNode,
     required this.onChanged,
     required this.onClear,
     required this.searchQuery,
@@ -97,6 +98,7 @@ class ChatSearchBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: TextField(
         controller: controller,
+        focusNode: focusNode,
         onChanged: onChanged,
         decoration: InputDecoration(
           hintText: 'Search here...',

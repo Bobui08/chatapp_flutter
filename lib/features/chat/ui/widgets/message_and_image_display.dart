@@ -4,6 +4,7 @@ import 'package:chatapp_flutter/features/chat/ui/widgets/audio_message_widget.da
 import 'package:chatapp_flutter/features/chat/ui/widgets/image_full_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/message_status_icon.dart';
 import 'package:chatapp_flutter/utils/time_format.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -223,27 +224,24 @@ class MessageAndImageDisplay extends StatelessWidget {
   }
 
   Widget _buildNetworkImage(String imageUrl) {
-    return Image.network(
-      imageUrl,
+    return CachedNetworkImage(
+      imageUrl: imageUrl,
       fit: BoxFit.cover,
-      loadingBuilder: (context, child, loadingProgress) {
-        if (loadingProgress == null) return child;
-        return Shimmer.fromColors(
-          baseColor: Colors.grey[300]!,
-          highlightColor: Colors.grey[100]!,
-          child: Container(
-            color: Colors.grey[300],
-            width: double.infinity,
-            height: double.infinity,
-          ),
-        );
-      },
-      errorBuilder: (context, error, stackTrace) {
-        return Container(
+      placeholder: (context, url) => Shimmer.fromColors(
+        baseColor: Colors.grey[300]!,
+        highlightColor: Colors.grey[100]!,
+        child: Container(
           color: Colors.grey[300],
-          child: const Icon(Icons.broken_image, size: 30, color: Colors.grey),
-        );
-      },
+          width: double.infinity,
+          height: double.infinity,
+        ),
+      ),
+      errorWidget: (context, url, error) => Container(
+        color: Colors.grey[300],
+        child: const Icon(Icons.broken_image, size: 30, color: Colors.grey),
+      ),
+      fadeInDuration: const Duration(milliseconds: 100),
+      memCacheWidth: 400,
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
 import 'package:chatapp_flutter/models/chat_model.dart';
 import 'package:chatapp_flutter/models/message_request_model.dart';
 import 'package:chatapp_flutter/models/user_model.dart';
@@ -125,18 +126,30 @@ final autoRefreshProvider = Provider.autoDispose<void>((ref) {
 // ---------------CHAT------------------------
 class ChatsNotifier extends StateNotifier<AsyncValue<List<ChatModel>>> {
   final ChatService _chatService;
+  final SharedPrefsService _sharedPrefs;
   StreamSubscription<List<ChatModel>>? _subscription;
-  ChatsNotifier(this._chatService) : super(const AsyncLoading()) {
+
+  ChatsNotifier(this._chatService, this._sharedPrefs)
+    : super(const AsyncLoading()) {
     _init();
   }
+
   void _init() {
+    final cachedChats = _sharedPrefs.getCachedChats();
+    if (cachedChats != null && cachedChats.isNotEmpty) {
+      state = AsyncValue.data(cachedChats);
+    }
+
     _subscription?.cancel();
     _subscription = _chatService.getUserChats().listen(
       (chats) {
         state = AsyncValue.data(chats);
+        _sharedPrefs.cacheRecentChats(chats);
       },
       onError: (error) {
-        state = AsyncValue.error(error, StackTrace.current);
+        if (state.value == null || state.value!.isEmpty) {
+          state = AsyncValue.error(error, StackTrace.current);
+        }
       },
     );
   }
@@ -158,7 +171,8 @@ final chatsProvider =
       AsyncValue<List<ChatModel>>
     >((ref) {
       final chatService = ref.watch(chatServiceProvider);
-      return ChatsNotifier(chatService);
+      final sharedPrefs = ref.watch(sharedPrefsServiceProvider);
+      return ChatsNotifier(chatService, sharedPrefs);
     });
 
 // ---------------SEARCH------------------------

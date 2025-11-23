@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
-import 'splash/splash_painters.dart';
-import 'splash/splash_avatar_card.dart';
-import 'splash/splash_page_content.dart';
-import 'splash/splash_progress_button.dart';
-import '../../../core/constants/splash_data.dart';
+import 'widgets/onboarding_painters.dart';
+import 'widgets/onboarding_avatar_card.dart';
+import 'widgets/onboarding_page_content.dart';
+import 'widgets/onboarding_progress_button.dart';
+import '../../core/constants/splash_data.dart';
 
 class SplashScreen extends StatefulWidget {
   final VoidCallback onFinished;

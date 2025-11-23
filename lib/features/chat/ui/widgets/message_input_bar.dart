@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ionicons/ionicons.dart';
 
 /// Widget for message input bar with text field, send button, image picker, and mic button
-class MessageInputBar extends StatelessWidget {
+class MessageInputBar extends ConsumerStatefulWidget {
+  final String chatId;
   final TextEditingController messageController;
   final FocusNode textFieldFocusNode;
   final bool isUploadingImage;
@@ -15,6 +19,7 @@ class MessageInputBar extends StatelessWidget {
 
   const MessageInputBar({
     super.key,
+    required this.chatId,
     required this.messageController,
     required this.textFieldFocusNode,
     required this.isUploadingImage,
@@ -27,63 +32,111 @@ class MessageInputBar extends StatelessWidget {
   });
 
   @override
+  ConsumerState<MessageInputBar> createState() => _MessageInputBarState();
+}
+
+class _MessageInputBarState extends ConsumerState<MessageInputBar> {
+  Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDraft();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _loadDraft() {
+    final sharedPrefs = ref.read(sharedPrefsServiceProvider);
+    final draft = sharedPrefs.getDraft(widget.chatId);
+    if (draft != null && draft.isNotEmpty) {
+      widget.messageController.text = draft;
+      widget.onTextChanged(draft);
+    }
+  }
+
+  void _onTextChanged(String value) {
+    widget.onTextChanged(value);
+
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      final sharedPrefs = ref.read(sharedPrefsServiceProvider);
+      if (value.isEmpty) {
+        sharedPrefs.clearDraft(widget.chatId);
+      } else {
+        sharedPrefs.saveDraft(widget.chatId, value);
+      }
+    });
+  }
+
+  void _onSendMessage() {
+    widget.onSendMessage();
+    final sharedPrefs = ref.read(sharedPrefsServiceProvider);
+    sharedPrefs.clearDraft(widget.chatId);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         // Microphone button - tap to start recording
         IconButton(
-          onPressed: isUploadingAudio ? null : onStartRecording,
+          onPressed: widget.isUploadingAudio ? null : widget.onStartRecording,
           icon: Icon(
             Icons.mic,
-            color: isUploadingAudio ? Colors.grey : Colors.blue,
+            color: widget.isUploadingAudio ? Colors.grey : Colors.blue,
             size: 28,
           ),
         ),
         // image picker button
         IconButton(
-          onPressed: isUploadingImage ? null : onShowImageOptions,
+          onPressed: widget.isUploadingImage ? null : widget.onShowImageOptions,
           icon: Icon(
             Ionicons.image,
             size: 30,
-            color: isUploadingImage ? Colors.grey : Colors.blue,
+            color: widget.isUploadingImage ? Colors.grey : Colors.blue,
           ),
         ),
         // text field
         Expanded(
           child: TextField(
-            controller: messageController,
-            focusNode: textFieldFocusNode,
+            controller: widget.messageController,
+            focusNode: widget.textFieldFocusNode,
+            onChanged: _onTextChanged,
+            onTap: widget.onTextFieldTap,
             decoration: InputDecoration(
               hintText: "Type a message...",
               border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(20),
                 borderSide: BorderSide.none,
-                borderRadius: BorderRadius.circular(25),
               ),
               filled: true,
-              fillColor: Colors.grey[100],
+              fillColor: Colors.grey[200],
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 10,
+                horizontal: 16,
+                vertical: 8,
               ),
             ),
-            maxLength: null,
-            onSubmitted: (value) => onSendMessage(),
-            onChanged: onTextChanged,
-            onTap: onTextFieldTap,
+            minLines: 1,
+            maxLines: 5,
           ),
         ),
         const SizedBox(width: 8),
         // Send button - always visible on the right
         FloatingActionButton(
           heroTag: 'send_message_button',
-          onPressed: isUploadingImage ? null : onSendMessage,
+          onPressed: widget.isUploadingImage ? null : _onSendMessage,
           mini: true,
           elevation: 0,
           backgroundColor: Colors.grey.shade300,
           shape: const CircleBorder(),
           child: Padding(
             padding: const EdgeInsets.all(4.0),
-            child: isUploadingImage
+            child: widget.isUploadingImage
                 ? const SizedBox(
                     height: 20,
                     width: 20,

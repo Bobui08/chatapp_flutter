@@ -1,4 +1,5 @@
 import 'package:chatapp_flutter/models/call_history_model.dart';
+import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
 import 'package:chatapp_flutter/features/call-history/services/call_history_service.dart';
 import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -33,9 +34,16 @@ enum CallFilter { all, missed, outgoing, incoming, video }
 @riverpod
 class CallHistoryFilter extends _$CallHistoryFilter {
   @override
-  CallFilter build() => CallFilter.all;
+  CallFilter build() {
+    final prefs = ref.watch(sharedPrefsServiceProvider);
+    final savedIndex = prefs.getCallHistoryFilter();
+    return CallFilter.values[savedIndex];
+  }
 
-  void update(CallFilter filter) => state = filter;
+  void update(CallFilter filter) {
+    state = filter;
+    ref.read(sharedPrefsServiceProvider).saveCallHistoryFilter(filter.index);
+  }
 }
 
 // Filtered call history provider

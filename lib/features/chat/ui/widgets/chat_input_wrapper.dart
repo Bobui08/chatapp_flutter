@@ -65,6 +65,7 @@ class _ChatInputWrapperState extends ConsumerState<ChatInputWrapper> {
               },
             )
           : MessageInputBar(
+              chatId: widget.chatId,
               messageController: widget.messageController,
               textFieldFocusNode: widget.textFieldFocusNode,
               isUploadingImage: widget.isUploadingImage,

@@ -40,7 +40,10 @@ sealed class ChatModel with _$ChatModel {
       lastMessageTime: data['lastMessageTime'] != null
           ? (data['lastMessageTime'] is Timestamp
                 ? (data['lastMessageTime'] as Timestamp).toDate()
-                : DateTime.now())
+                : (data['lastMessageTime'] is String
+                      ? DateTime.tryParse(data['lastMessageTime']) ??
+                            DateTime.now()
+                      : DateTime.now()))
           : DateTime.now(),
       unreadCount: Map<String, int>.from(data['unreadCount'] ?? {}),
       deletedBy: List<String>.from(data['deletedBy'] ?? []),

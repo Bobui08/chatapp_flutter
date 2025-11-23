@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/core/services/supabase_service.dart';
+import 'package:chatapp_flutter/data/locals/shared_prefs_service.dart';
 import 'package:chatapp_flutter/models/user_profile_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -15,6 +16,15 @@ part 'user_profile_provider.g.dart';
 class UserProfile extends _$UserProfile {
   @override
   ProfileState build() {
+    final sharedPrefs = ref.watch(sharedPrefsServiceProvider);
+
+    final cachedProfile = sharedPrefs.getCachedUserProfile();
+    if (cachedProfile != null) {
+      state = cachedProfile.copyWith(isLoading: true);
+    } else {
+      state = ProfileState(isLoading: true);
+    }
+
     ref.listen(authStateProvider, (previous, next) {
       next.whenData((user) {
         if (user != null) {
@@ -27,15 +37,14 @@ class UserProfile extends _$UserProfile {
       });
     });
 
-    // Initial check if user is already loaded in authStateProvider
     final authState = ref.read(authStateProvider);
     authState.whenData((user) {
-      if (user != null && state.userId != user.uid) {
+      if (user != null) {
         loadUserData(user);
       }
     });
 
-    return ProfileState(isLoading: true);
+    return state;
   }
 
   // load user data from firebase
@@ -46,8 +55,6 @@ class UserProfile extends _$UserProfile {
       state = ProfileState(isLoading: false);
       return;
     }
-
-    state = state.copyWith(isLoading: true);
 
     try {
       final doc = await FirebaseFirestore.instance
@@ -66,7 +73,7 @@ class UserProfile extends _$UserProfile {
           }
         }
 
-        state = ProfileState(
+        final newState = ProfileState(
           userId: currentUser.uid,
           name: data["name"],
           email: data["email"],
@@ -74,15 +81,18 @@ class UserProfile extends _$UserProfile {
           createdAt: createdAt,
           isLoading: false,
         );
+
+        state = newState;
+
+        ref.read(sharedPrefsServiceProvider).cacheUserProfile(newState);
       } else {
         state = ProfileState(userId: currentUser.uid, isLoading: false);
       }
     } catch (e) {
-      state = ProfileState(userId: currentUser.uid, isLoading: false);
+      state = state.copyWith(isLoading: false);
     }
   }
 
-  // force refresh user data
   void refreshUserData() {
     loadUserData();
   }
@@ -107,14 +117,12 @@ class UserProfile extends _$UserProfile {
 
       print("Uploading file to Supabase: $filePath");
 
-      // Try SDK method first (recommended)
       String? publicUrl = await SupabaseService.uploadFileWithSDK(
         bucket: 'avatars',
         path: fileName,
         file: file,
       );
 
-      // Fallback to HTTP method if SDK fails
       if (publicUrl == null) {
         print("SDK upload failed, trying HTTP method...");
         publicUrl = await SupabaseService.uploadFile(
@@ -132,13 +140,11 @@ class UserProfile extends _$UserProfile {
 
       print("File uploaded successfully. URL: $publicUrl");
 
-      // update user profile in firestore
       await FirebaseFirestore.instance.collection("users").doc(user.uid).update(
         {"photoURL": publicUrl},
       );
       print("Firestore updated successfully");
 
-      // update user profile in state
       state = state.copyWith(photoURL: publicUrl, isUpLoading: false);
       return true;
     } catch (e) {
