@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:chatapp_flutter/core/services/presence_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'auth_service.g.dart';
@@ -7,6 +9,9 @@ part 'auth_service.g.dart';
 class AuthService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final Ref _ref;
+
+  AuthService(this._ref);
 
   // Sign up with online status update
   Future<String> signUpUser({
@@ -29,11 +34,16 @@ class AuthService {
         "name": name,
         "email": email,
         "photoURL": null,
-        "isOnline": false,
+        "isOnline": false, // Initial state, will be updated by PresenceService
         "provider": "email",
         'lastSeen': FieldValue.serverTimestamp(),
         "createdAt": FieldValue.serverTimestamp(),
       });
+
+      // Initialize presence
+      final presenceService = _ref.read(presenceServiceProvider);
+      await presenceService.configureUserPresence();
+
       return "success";
     } catch (e) {
       return e.toString();
@@ -50,11 +60,17 @@ class AuthService {
         return "Please enter all fields";
       }
       await _auth.signInWithEmailAndPassword(email: email, password: password);
+
       // Update online status after login
       if (_auth.currentUser != null) {
+        // Update Firestore (legacy/backup)
         await _firestore.collection('users').doc(_auth.currentUser!.uid).update(
           {'isOnline': true, 'lastSeen': FieldValue.serverTimestamp()},
         );
+
+        // Initialize presence (RTDB)
+        final presenceService = _ref.read(presenceServiceProvider);
+        await presenceService.configureUserPresence();
       }
       return "success";
     } catch (e) {
@@ -65,7 +81,11 @@ class AuthService {
   //Logout with online status update
   Future<void> signOut() async {
     if (_auth.currentUser != null) {
-      // Set offline before signing out
+      // Set offline in RTDB
+      final presenceService = _ref.read(presenceServiceProvider);
+      await presenceService.setOffline();
+
+      // Set offline in Firestore
       await _firestore.collection('users').doc(_auth.currentUser!.uid).update({
         'isOnline': false,
         'lastSeen': FieldValue.serverTimestamp(),
@@ -77,5 +97,5 @@ class AuthService {
 
 @riverpod
 AuthService authService(AuthServiceRef ref) {
-  return AuthService();
+  return AuthService(ref);
 }

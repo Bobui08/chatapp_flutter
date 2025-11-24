@@ -6,7 +6,7 @@ part of 'app_state_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$appStateHash() => r'd13389be9ed4aa90b4a272c8d19e9006f0bcc8dc';
+String _$appStateHash() => r'd6626667c4930d04266ffcb8c745c64bff822f11';
 
 /// Manages app lifecycle and user session state
 ///

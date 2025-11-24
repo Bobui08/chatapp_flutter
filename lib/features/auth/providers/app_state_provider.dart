@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:chatapp_flutter/core/services/presence_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app_state_provider.g.dart';
@@ -21,10 +23,8 @@ class AppState extends _$AppState with WidgetsBindingObserver {
       WidgetsBinding.instance.removeObserver(this);
     });
 
-    _setOnlineStatus(false);
-
-    // Initialize session asynchronously
-    initializeUserSession();
+    // Initialize session asynchronously after build completes
+    Future.microtask(() => initializeUserSession());
 
     return false; // Initial state: not initialized
   }
@@ -32,14 +32,16 @@ class AppState extends _$AppState with WidgetsBindingObserver {
   // Handle app lifecycle to update online/offline status
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) async {
+    final presenceService = ref.read(presenceServiceProvider);
+
     switch (lifecycleState) {
       case AppLifecycleState.resumed:
-        _setOnlineStatus(true); // mark online
+        presenceService.configureUserPresence();
         break;
       case AppLifecycleState.paused:
       case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
-        _setOnlineStatus(false); // mark offline
+        presenceService.setOffline();
         break;
       default:
         break;
@@ -53,6 +55,10 @@ class AppState extends _$AppState with WidgetsBindingObserver {
     if (user == null) return;
 
     try {
+      // Initialize Presence Service
+      final presenceService = ref.read(presenceServiceProvider);
+      await presenceService.configureUserPresence();
+
       final userDoc = _firestore.collection("users").doc(user.uid);
       final docSnapshot = await userDoc.get();
 
@@ -68,37 +74,14 @@ class AppState extends _$AppState with WidgetsBindingObserver {
           "createdAt": FieldValue.serverTimestamp(),
         });
       } else {
-        await userDoc.update({
-          "isOnline": true,
-          "lastSeen": FieldValue.serverTimestamp(),
-        });
+        await userDoc.update({"lastSeen": FieldValue.serverTimestamp()});
       }
 
-      state = true; // Mark as initialized
+      state = true;
     } catch (e) {
       debugPrint('Error initializing user session: $e');
-      state = true; // Mark as initialized even on error to prevent blocking
+      state = true;
     }
-  }
-
-  // Set online status when app is resumed or paused
-  Future<void> _setOnlineStatus(bool isOnline) async {
-    final user = _auth.currentUser;
-    if (user == null) return;
-
-    try {
-      await _firestore.collection("users").doc(user.uid).update({
-        "isOnline": isOnline,
-        "lastSeen": FieldValue.serverTimestamp(),
-      });
-    } catch (e) {
-      debugPrint('Error setting online status: $e');
-    }
-  }
-
-  // Public method to manually set online status
-  Future<void> updateOnlineStatus(bool isOnline) async {
-    await _setOnlineStatus(isOnline);
   }
 
   // Detects which provider user used (email or google)

@@ -48,6 +48,8 @@ class DefaultFirebaseOptions {
     authDomain: 'chatapp-flutter-73b89.firebaseapp.com',
     storageBucket: 'chatapp-flutter-73b89.firebasestorage.app',
     measurementId: 'G-YT4N7ZD33K',
+    databaseURL:
+        'https://chatapp-flutter-73b89-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
@@ -56,6 +58,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '141553642292',
     projectId: 'chatapp-flutter-73b89',
     storageBucket: 'chatapp-flutter-73b89.firebasestorage.app',
+    databaseURL:
+        'https://chatapp-flutter-73b89-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
@@ -65,6 +69,8 @@ class DefaultFirebaseOptions {
     projectId: 'chatapp-flutter-73b89',
     storageBucket: 'chatapp-flutter-73b89.firebasestorage.app',
     iosBundleId: 'com.example.chatappFlutter',
+    databaseURL:
+        'https://chatapp-flutter-73b89-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
@@ -74,6 +80,8 @@ class DefaultFirebaseOptions {
     projectId: 'chatapp-flutter-73b89',
     storageBucket: 'chatapp-flutter-73b89.firebasestorage.app',
     iosBundleId: 'com.example.chatappFlutter',
+    databaseURL:
+        'https://chatapp-flutter-73b89-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
@@ -84,5 +92,7 @@ class DefaultFirebaseOptions {
     authDomain: 'chatapp-flutter-73b89.firebaseapp.com',
     storageBucket: 'chatapp-flutter-73b89.firebasestorage.app',
     measurementId: 'G-117ZCWMJ0E',
+    databaseURL:
+        'https://chatapp-flutter-73b89-default-rtdb.asia-southeast1.firebasedatabase.app',
   );
 }

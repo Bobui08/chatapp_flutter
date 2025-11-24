@@ -10,13 +10,24 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:chatapp_flutter/core/providers/theme_provider.dart';
+import 'package:chatapp_flutter/features/auth/providers/app_state_provider.dart';
 import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
-import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
+  } catch (e) {
+    debugPrint(
+      'Firebase initialization error (safe to ignore if duplicate): $e',
+    );
+  }
+
   await SupabaseService.initialize();
 
   // Initialize Shared Preferences
@@ -52,40 +63,14 @@ class MyApp extends ConsumerStatefulWidget {
 // biến sau này sẽ xóa đi (h để test mỗi lần khi chạy app)
 const bool devAlwaysShowSplash = false;
 
-class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
+class _MyAppState extends ConsumerState<MyApp> {
   bool _isLoading = true;
   bool _hasSeenSplash = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _checkSplashStatus();
-    _updateOnlineStatus(true);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _updateOnlineStatus(false);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
-    if (state == AppLifecycleState.resumed) {
-      _updateOnlineStatus(true);
-    } else {
-      _updateOnlineStatus(false);
-    }
-  }
-
-  void _updateOnlineStatus(bool isOnline) {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      ref.read(chatServiceProvider).updateUserOnlineStatus(isOnline);
-    }
   }
 
   Future<void> _checkSplashStatus() async {
@@ -121,6 +106,8 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeNotifierProvider);
+    // Ensure AppState is initialized to handle online status and lifecycle
+    ref.watch(appStateProvider);
 
     if (_isLoading) {
       return MaterialApp(

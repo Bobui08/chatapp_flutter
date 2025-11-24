@@ -7,7 +7,7 @@ part of 'chat_messages_provider.dart';
 // **************************************************************************
 
 String _$chatMessagesNotifierHash() =>
-    r'c18f9ed4d797ee4cb5d7c28ef45128430d908197';
+    r'9c2aeed817fbbfdfec76eff735054361f31d0908';
 
 /// Copied from Dart SDK
 class _SystemHash {
