@@ -82,7 +82,6 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   }
 
   void _updateOnlineStatus(bool isOnline) {
-    // We need to check if user is logged in before updating status
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
       ref.read(chatServiceProvider).updateUserOnlineStatus(isOnline);

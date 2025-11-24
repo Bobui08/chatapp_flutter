@@ -51,8 +51,6 @@ class ChatService {
     try {
       final currentUserId = _auth.currentUser!.uid;
 
-      // Update chat document to add current user to deletedBy array
-      // AND set the deletedAt timestamp
       await _firestore
           .collection(FirestoreConstants.chatsCollection)
           .doc(chatId)
@@ -72,8 +70,6 @@ class ChatService {
     try {
       final currentUserId = _auth.currentUser!.uid;
 
-      // Remove current user from deletedBy array
-      // We do NOT remove deletedAt, so they still don't see old messages
       await _firestore
           .collection(FirestoreConstants.chatsCollection)
           .doc(chatId)
@@ -92,8 +88,6 @@ class ChatService {
     try {
       final currentUserId = _auth.currentUser!.uid;
 
-      // CRITICAL: Use deterministic chatId based on sorted user IDs
-      // This ensures the same chatId is always used for the same pair of users
       final sortedIds = [currentUserId, otherUserId]..sort();
       final deterministicChatId = '${sortedIds[0]}_${sortedIds[1]}';
 
@@ -104,11 +98,9 @@ class ChatService {
           .get();
 
       if (existingChatDoc.exists) {
-        // Chat exists, return it (even if soft-deleted)
         return deterministicChatId;
       }
 
-      // Chat doesn't exist, create new one
       await _firestore
           .collection(FirestoreConstants.chatsCollection)
           .doc(deterministicChatId)
@@ -410,6 +402,36 @@ class ChatService {
     });
   }
 
+  // fetch older messages
+  Future<List<MessageModel>> fetchOlderMessages(
+    String chatId, {
+    required int limit,
+    DocumentSnapshot? lastDocument,
+    DateTime? startAfter,
+  }) async {
+    Query query = _firestore
+        .collection(FirestoreConstants.messagesCollection)
+        .where('chatId', isEqualTo: chatId)
+        .orderBy('timestamp', descending: true)
+        .limit(limit);
+
+    if (startAfter != null) {
+      query = query.where(
+        'timestamp',
+        isGreaterThan: Timestamp.fromDate(startAfter),
+      );
+    }
+
+    if (lastDocument != null) {
+      query = query.startAfterDocument(lastDocument);
+    }
+
+    final snapshot = await query.get();
+    return snapshot.docs
+        .map((doc) => MessageModel.fromMap(doc.data() as Map<String, dynamic>))
+        .toList();
+  }
+
   // send chat message
   Future<String> sendChatMessage(String chatId, String message) async {
     try {
@@ -432,8 +454,6 @@ class ChatService {
         orElse: () => '',
       );
 
-      // Restore chat for BOTH sender and receiver if they deleted it
-      // This is critical: when you send a message, the chat should reappear for you too!
       final usersToRestore = <String>[];
 
       if (deletedBy.contains(currentUser.uid)) {
@@ -448,10 +468,7 @@ class ChatService {
         await _firestore
             .collection(FirestoreConstants.chatsCollection)
             .doc(chatId)
-            .update({
-              'deletedBy': FieldValue.arrayRemove(usersToRestore),
-              // Do NOT remove deletedAt - preserve "clear history" state
-            });
+            .update({'deletedBy': FieldValue.arrayRemove(usersToRestore)});
       }
 
       final messageId = _firestore
@@ -460,7 +477,6 @@ class ChatService {
           .id;
       final batch = _firestore.batch();
 
-      // Use server timestamp for consistency across devices
       batch.set(
         _firestore
             .collection(FirestoreConstants.messagesCollection)
@@ -660,7 +676,7 @@ class ChatService {
           'timestamp': FieldValue.serverTimestamp(),
           'type': 'image',
           'readBy': {},
-          'imageUrl': imageUrls.first, // For backward compatibility
+          'imageUrl': imageUrls.first,
           'imageUrls': imageUrls,
         },
       );

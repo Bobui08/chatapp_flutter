@@ -1,8 +1,5 @@
 import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
-import 'package:chatapp_flutter/models/chat_model.dart';
 import 'package:chatapp_flutter/models/message_model.dart';
 import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/call_history.dart';
@@ -10,6 +7,8 @@ import 'package:chatapp_flutter/features/chat/ui/widgets/message_and_image_displ
 import 'package:chatapp_flutter/utils/data_time_helper.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:chatapp_flutter/features/chat/providers/chat_messages_provider.dart';
+import 'package:chatapp_flutter/features/chat/ui/widgets/message_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ChatMessageList extends ConsumerStatefulWidget {
@@ -35,9 +34,23 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
   List<String> unreadMessagesIds = [];
 
   @override
+  void initState() {
+    super.initState();
+    widget.scrollController.addListener(_onScroll);
+  }
+
+  @override
   void dispose() {
     _readStatusTimer?.cancel();
+    widget.scrollController.removeListener(_onScroll);
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (widget.scrollController.position.pixels >=
+        widget.scrollController.position.maxScrollExtent - 200) {
+      ref.read(chatMessagesNotifierProvider(widget.chatId).notifier).loadMore();
+    }
   }
 
   // message read handler
@@ -52,79 +65,21 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
 
   @override
   Widget build(BuildContext context) {
-    final chatsAsync = ref.watch(chatsProvider);
-    final chatService = ref.read(chatServiceProvider);
-
-    // Try to find chat in provider
-    ChatModel? currentChat;
-    if (chatsAsync.hasValue) {
-      try {
-        currentChat = chatsAsync.value!.firstWhere(
-          (chat) => chat.chatId == widget.chatId,
-        );
-      } catch (_) {
-        currentChat = null;
-      }
-    }
-
-    if (currentChat != null) {
-      return _buildMessageList(currentChat);
-    }
-
-    // If not in list, fetch it
-    return FutureBuilder<ChatModel?>(
-      future: chatService.getChat(widget.chatId),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final fetchedChat = snapshot.data;
-        return _buildMessageList(fetchedChat);
-      },
+    final messagesAsync = ref.watch(
+      chatMessagesNotifierProvider(widget.chatId),
     );
-  }
+    final notifier = ref.read(
+      chatMessagesNotifierProvider(widget.chatId).notifier,
+    );
 
-  Widget _buildMessageList(ChatModel? chatModel) {
-    final chatService = ref.read(chatServiceProvider);
-    final currentUser = FirebaseAuth.instance.currentUser;
-    DateTime? startAfter;
-
-    if (chatModel != null && currentUser != null) {
-      final deletedAtMap = chatModel.deletedAt;
-      if (deletedAtMap.containsKey(currentUser.uid)) {
-        final timestamp = deletedAtMap[currentUser.uid];
-        if (timestamp is Timestamp) {
-          startAfter = timestamp.toDate();
-        } else if (timestamp is String) {
-          startAfter = DateTime.tryParse(timestamp);
-        }
-      }
-    }
-
-    return StreamBuilder<List<MessageModel>>(
-      stream: chatService.getChatMessages(
-        widget.chatId,
-        startAfter: startAfter,
-      ),
-      builder: (context, snapshot) {
-        // loading - only show if no data yet
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        // error
-        if (snapshot.hasError) {
-          return Center(child: Text("Error: ${snapshot.error}"));
-        }
-
-        final firestoreMessages = snapshot.data!;
-
+    return messagesAsync.when(
+      data: (messages) {
         return ValueListenableBuilder<List<MessageModel>>(
           valueListenable: widget.pendingMessages,
           builder: (context, pendingMessagesList, child) {
             final allMessagesMap = <String, MessageModel>{};
 
-            for (final msg in firestoreMessages) {
+            for (final msg in messages) {
               allMessagesMap[msg.messageId] = msg;
             }
 
@@ -141,9 +96,9 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
                 return b.timestamp!.compareTo(a.timestamp!);
               });
 
-            if (snapshot.hasData && firestoreMessages.isNotEmpty) {
+            if (messages.isNotEmpty) {
               final currentUserId = FirebaseAuth.instance.currentUser!.uid;
-              final hasUnreadMessages = firestoreMessages.any(
+              final hasUnreadMessages = messages.any(
                 (msg) =>
                     msg.senderId != currentUserId &&
                     !(msg.readBy?.containsKey(currentUserId) ?? false),
@@ -154,7 +109,7 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
                 });
               }
             }
-            // empty chat ui
+
             if (allMessages.isEmpty) {
               return const Center(
                 child: Text(
@@ -163,14 +118,20 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
                 ),
               );
             }
-            //  build message list
+
             return ListView.builder(
               reverse: true,
               controller: widget.scrollController,
-              itemCount: allMessages.length,
+              itemCount: allMessages.length + (notifier.isLoadingMore ? 1 : 0),
               itemBuilder: (context, index) {
+                if (index == allMessages.length) {
+                  return const Padding(
+                    padding: EdgeInsets.all(8.0),
+                    child: MessageSkeleton(),
+                  );
+                }
+
                 final message = allMessages[index];
-                // Use messageId as key to prevent widget reuse issues
                 final key = ValueKey(message.messageId);
                 final isMe =
                     message.senderId == FirebaseAuth.instance.currentUser!.uid;
@@ -185,7 +146,6 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
                 return Column(
                   key: key,
                   children: [
-                    // show the date header on message
                     if (showDateHeader)
                       Container(
                         margin: const EdgeInsets.symmetric(vertical: 16),
@@ -214,7 +174,6 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
                           ],
                         ),
                       ),
-                    // message content
                     if (isSystem)
                       Container(
                         margin: const EdgeInsets.symmetric(
@@ -235,7 +194,6 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
                           ),
                         ),
                       )
-                    // display audio and video call history
                     else if (isCall)
                       CallHistory(
                         isMe: isMe,
@@ -244,7 +202,6 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
                         isMissed: isMissed,
                         isVideo: isVideo,
                       )
-                    // display the text message and image
                     else
                       MessageAndImageDisplay(
                         isMe: isMe,
@@ -259,6 +216,8 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
           },
         );
       },
+      error: (error, stackTrace) => Center(child: Text("Error: $error")),
+      loading: () => const Center(child: CircularProgressIndicator()),
     );
   }
 }
