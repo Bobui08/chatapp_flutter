@@ -29,6 +29,7 @@ _$ChatModelImpl _$$ChatModelImplFromJson(Map<String, dynamic> json) =>
               ?.map((e) => e as String)
               .toList() ??
           const [],
+      deletedAt: json['deletedAt'] as Map<String, dynamic>? ?? const {},
     );
 
 Map<String, dynamic> _$$ChatModelImplToJson(_$ChatModelImpl instance) =>
@@ -42,4 +43,5 @@ Map<String, dynamic> _$$ChatModelImplToJson(_$ChatModelImpl instance) =>
       ),
       'unreadCount': instance.unreadCount,
       'deletedBy': instance.deletedBy,
+      'deletedAt': instance.deletedAt,
     };

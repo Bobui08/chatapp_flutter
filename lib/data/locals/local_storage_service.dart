@@ -190,6 +190,17 @@ class LocalStorageService {
             .toDate()
             .toIso8601String();
       }
+
+      if (map['deletedAt'] is Map) {
+        final deletedAtMap = Map<String, dynamic>.from(map['deletedAt'] as Map);
+        deletedAtMap.forEach((key, value) {
+          if (value is Timestamp) {
+            deletedAtMap[key] = value.toDate().toIso8601String();
+          }
+        });
+        map['deletedAt'] = deletedAtMap;
+      }
+
       return map;
     }).toList();
     final jsonString = jsonEncode(jsonList);

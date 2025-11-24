@@ -11,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:chatapp_flutter/core/providers/theme_provider.dart';
 import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
+import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,14 +52,41 @@ class MyApp extends ConsumerStatefulWidget {
 // biến sau này sẽ xóa đi (h để test mỗi lần khi chạy app)
 const bool devAlwaysShowSplash = false;
 
-class _MyAppState extends ConsumerState<MyApp> {
+class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
   bool _isLoading = true;
   bool _hasSeenSplash = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _checkSplashStatus();
+    _updateOnlineStatus(true);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _updateOnlineStatus(false);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) {
+      _updateOnlineStatus(true);
+    } else {
+      _updateOnlineStatus(false);
+    }
+  }
+
+  void _updateOnlineStatus(bool isOnline) {
+    // We need to check if user is logged in before updating status
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      ref.read(chatServiceProvider).updateUserOnlineStatus(isOnline);
+    }
   }
 
   Future<void> _checkSplashStatus() async {

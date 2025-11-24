@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
+import 'package:chatapp_flutter/models/chat_model.dart';
 import 'package:chatapp_flutter/models/message_model.dart';
 import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/features/chat/ui/widgets/call_history.dart';
@@ -49,10 +52,60 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
 
   @override
   Widget build(BuildContext context) {
+    final chatsAsync = ref.watch(chatsProvider);
     final chatService = ref.read(chatServiceProvider);
 
+    // Try to find chat in provider
+    ChatModel? currentChat;
+    if (chatsAsync.hasValue) {
+      try {
+        currentChat = chatsAsync.value!.firstWhere(
+          (chat) => chat.chatId == widget.chatId,
+        );
+      } catch (_) {
+        currentChat = null;
+      }
+    }
+
+    if (currentChat != null) {
+      return _buildMessageList(currentChat);
+    }
+
+    // If not in list, fetch it
+    return FutureBuilder<ChatModel?>(
+      future: chatService.getChat(widget.chatId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final fetchedChat = snapshot.data;
+        return _buildMessageList(fetchedChat);
+      },
+    );
+  }
+
+  Widget _buildMessageList(ChatModel? chatModel) {
+    final chatService = ref.read(chatServiceProvider);
+    final currentUser = FirebaseAuth.instance.currentUser;
+    DateTime? startAfter;
+
+    if (chatModel != null && currentUser != null) {
+      final deletedAtMap = chatModel.deletedAt;
+      if (deletedAtMap.containsKey(currentUser.uid)) {
+        final timestamp = deletedAtMap[currentUser.uid];
+        if (timestamp is Timestamp) {
+          startAfter = timestamp.toDate();
+        } else if (timestamp is String) {
+          startAfter = DateTime.tryParse(timestamp);
+        }
+      }
+    }
+
     return StreamBuilder<List<MessageModel>>(
-      stream: chatService.getChatMessages(widget.chatId),
+      stream: chatService.getChatMessages(
+        widget.chatId,
+        startAfter: startAfter,
+      ),
       builder: (context, snapshot) {
         // loading - only show if no data yet
         if (snapshot.connectionState == ConnectionState.waiting &&

@@ -163,11 +163,32 @@ class ChatListTile extends ConsumerWidget {
             final sharedPrefs = ref.watch(localStorageServiceProvider);
             final draft = sharedPrefs.getDraft(chat.chatId);
 
+            // Check typing status
+            final typingStatus = ref.watch(typingProvider(chat.chatId));
+            bool isTyping = false;
+            if (typingStatus.isNotEmpty) {
+              isTyping = typingStatus.entries.any(
+                (entry) => entry.key != currentUserId && entry.value,
+              );
+            }
+
             if (draft != null && draft.isNotEmpty) {
               return Text(
                 'Draft: $draft',
                 style: const TextStyle(
                   color: Colors.red,
+                  fontStyle: FontStyle.italic,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              );
+            }
+
+            if (isTyping) {
+              return const Text(
+                'Typing...',
+                style: TextStyle(
+                  color: Colors.green,
                   fontStyle: FontStyle.italic,
                 ),
                 maxLines: 1,

@@ -52,11 +52,13 @@ class ChatService {
       final currentUserId = _auth.currentUser!.uid;
 
       // Update chat document to add current user to deletedBy array
+      // AND set the deletedAt timestamp
       await _firestore
           .collection(FirestoreConstants.chatsCollection)
           .doc(chatId)
           .update({
             'deletedBy': FieldValue.arrayUnion([currentUserId]),
+            'deletedAt.$currentUserId': FieldValue.serverTimestamp(),
           });
 
       return 'success';
@@ -71,6 +73,7 @@ class ChatService {
       final currentUserId = _auth.currentUser!.uid;
 
       // Remove current user from deletedBy array
+      // We do NOT remove deletedAt, so they still don't see old messages
       await _firestore
           .collection(FirestoreConstants.chatsCollection)
           .doc(chatId)
@@ -89,42 +92,39 @@ class ChatService {
     try {
       final currentUserId = _auth.currentUser!.uid;
 
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final newChatId = '${currentUserId}_${otherUserId}_$timestamp';
+      // CRITICAL: Use deterministic chatId based on sorted user IDs
+      // This ensures the same chatId is always used for the same pair of users
+      final sortedIds = [currentUserId, otherUserId]..sort();
+      final deterministicChatId = '${sortedIds[0]}_${sortedIds[1]}';
 
-      final existingChat = await _firestore
+      // Check if chat already exists
+      final existingChatDoc = await _firestore
           .collection(FirestoreConstants.chatsCollection)
-          .where('participants', arrayContains: currentUserId)
+          .doc(deterministicChatId)
           .get();
 
-      for (var doc in existingChat.docs) {
-        final chatData = doc.data();
-        final participants = List<String>.from(chatData['participants']);
-        final deletedBy = List<String>.from(chatData['deletedBy'] ?? []);
-
-        if (participants.contains(otherUserId) &&
-            !deletedBy.contains(currentUserId)) {
-          // Đã có conversation active, return chatId cũ
-          return doc.id;
-        }
+      if (existingChatDoc.exists) {
+        // Chat exists, return it (even if soft-deleted)
+        return deterministicChatId;
       }
 
-      // Không có conversation active, tạo mới
+      // Chat doesn't exist, create new one
       await _firestore
           .collection(FirestoreConstants.chatsCollection)
-          .doc(newChatId)
+          .doc(deterministicChatId)
           .set({
-            'chatId': newChatId,
+            'chatId': deterministicChatId,
             'participants': [currentUserId, otherUserId],
             'lastMessage': '',
             'lastMessageTime': FieldValue.serverTimestamp(),
             'lastSenderId': '',
             'unreadCount': {currentUserId: 0, otherUserId: 0},
             'deletedBy': [],
+            'deletedAt': {},
             'createdAt': FieldValue.serverTimestamp(),
           });
 
-      return newChatId;
+      return deterministicChatId;
     } catch (e) {
       print('Error creating new conversation: $e');
       return '';
@@ -361,16 +361,42 @@ class ChatService {
         });
   }
 
+  // Get single chat by ID (useful for restored chats not in the list yet)
+  Future<ChatModel?> getChat(String chatId) async {
+    try {
+      final doc = await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .get();
+      if (doc.exists && doc.data() != null) {
+        return ChatModel.fromMap(doc.data()!);
+      }
+      return null;
+    } catch (e) {
+      print('Error getting chat: $e');
+      return null;
+    }
+  }
+
   Stream<List<MessageModel>> getChatMessages(
     String chatId, {
     int limit = 20,
     DocumentSnapshot? lastDocument,
+    DateTime? startAfter,
   }) {
     Query query = _firestore
         .collection(FirestoreConstants.messagesCollection)
         .where('chatId', isEqualTo: chatId)
         .orderBy('timestamp', descending: true)
         .limit(limit);
+
+    if (startAfter != null) {
+      query = query.where(
+        'timestamp',
+        isGreaterThan: Timestamp.fromDate(startAfter),
+      );
+    }
+
     if (lastDocument != null) {
       query = query.startAfterDocument(lastDocument);
     }
@@ -389,7 +415,7 @@ class ChatService {
     try {
       final currentUser = _auth.currentUser!;
 
-      // Kiểm tra xem conversation này có bị soft delete không
+      // Check if conversation is soft deleted
       final chatDoc = await _firestore
           .collection(FirestoreConstants.chatsCollection)
           .doc(chatId)
@@ -400,18 +426,32 @@ class ChatService {
       final deletedBy = List<String>.from(chatData['deletedBy'] ?? []);
       final participants = List<String>.from(chatData['participants']);
 
-      String activeChatId = chatId;
+      // Find the other user
+      final otherUserId = participants.firstWhere(
+        (id) => id != currentUser.uid,
+        orElse: () => '',
+      );
 
-      // Nếu conversation bị soft delete bởi user hiện tại
+      // Restore chat for BOTH sender and receiver if they deleted it
+      // This is critical: when you send a message, the chat should reappear for you too!
+      final usersToRestore = <String>[];
+
       if (deletedBy.contains(currentUser.uid)) {
-        // Tìm otherUserId
-        final otherUserId = participants.firstWhere(
-          (id) => id != currentUser.uid,
-        );
+        usersToRestore.add(currentUser.uid);
+      }
 
-        // Tạo conversation mới
-        activeChatId = await getOrCreateNewConversation(otherUserId);
-        if (activeChatId.isEmpty) return 'Failed to create new conversation';
+      if (otherUserId.isNotEmpty && deletedBy.contains(otherUserId)) {
+        usersToRestore.add(otherUserId);
+      }
+
+      if (usersToRestore.isNotEmpty) {
+        await _firestore
+            .collection(FirestoreConstants.chatsCollection)
+            .doc(chatId)
+            .update({
+              'deletedBy': FieldValue.arrayRemove(usersToRestore),
+              // Do NOT remove deletedAt - preserve "clear history" state
+            });
       }
 
       final messageId = _firestore
@@ -420,14 +460,14 @@ class ChatService {
           .id;
       final batch = _firestore.batch();
 
-      // user server timestamp for consistency across devices
+      // Use server timestamp for consistency across devices
       batch.set(
         _firestore
             .collection(FirestoreConstants.messagesCollection)
             .doc(messageId),
         {
           'messageId': messageId,
-          'chatId': activeChatId, // Sử dụng chatId mới nếu có
+          'chatId': chatId,
           'senderId': currentUser.uid,
           'senderName': currentUser.displayName ?? 'user',
           'message': message,
@@ -437,24 +477,8 @@ class ChatService {
         },
       );
 
-      final activeChatDoc = await _firestore
-          .collection(FirestoreConstants.chatsCollection)
-          .doc(activeChatId)
-          .get();
-      if (!activeChatDoc.exists) return 'Active chat not found';
-
-      final activeChatData = activeChatDoc.data()!;
-      final activeParticipants = List<String>.from(
-        activeChatData['participants'],
-      );
-      final otherUserId = activeParticipants.firstWhere(
-        (id) => id != currentUser.uid,
-      );
-
       batch.update(
-        _firestore
-            .collection(FirestoreConstants.chatsCollection)
-            .doc(activeChatId),
+        _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
         {
           'lastMessage': message,
           'lastMessageTime': FieldValue.serverTimestamp(),
@@ -540,6 +564,17 @@ class ChatService {
       final otherUserId = participants.firstWhere(
         (id) => id != currentUser.uid,
       );
+
+      // Restore chat for other user if they deleted it
+      final deletedBy = List<String>.from(chatData['deletedBy'] ?? []);
+      if (deletedBy.contains(otherUserId)) {
+        await _firestore
+            .collection(FirestoreConstants.chatsCollection)
+            .doc(chatId)
+            .update({
+              'deletedBy': FieldValue.arrayRemove([otherUserId]),
+            });
+      }
 
       batch.update(
         _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
@@ -641,6 +676,17 @@ class ChatService {
       final otherUserId = participants.firstWhere(
         (id) => id != currentUser.uid,
       );
+
+      // Restore chat for other user if they deleted it
+      final deletedBy = List<String>.from(chatData['deletedBy'] ?? []);
+      if (deletedBy.contains(otherUserId)) {
+        await _firestore
+            .collection(FirestoreConstants.chatsCollection)
+            .doc(chatId)
+            .update({
+              'deletedBy': FieldValue.arrayRemove([otherUserId]),
+            });
+      }
 
       batch.update(
         _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
@@ -752,6 +798,17 @@ class ChatService {
         (id) => id != currentUser.uid,
       );
 
+      // Restore chat for other user if they deleted it
+      final deletedBy = List<String>.from(chatData['deletedBy'] ?? []);
+      if (deletedBy.contains(otherUserId)) {
+        await _firestore
+            .collection(FirestoreConstants.chatsCollection)
+            .doc(chatId)
+            .update({
+              'deletedBy': FieldValue.arrayRemove([otherUserId]),
+            });
+      }
+
       batch.update(
         _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
         {
@@ -837,6 +894,17 @@ class ChatService {
         (id) => id != currenUser.uid,
         orElse: () => '',
       );
+
+      // Restore chat for other user if they deleted it
+      final deletedBy = List<String>.from(chatData['deletedBy'] ?? []);
+      if (otherUserId.isNotEmpty && deletedBy.contains(otherUserId)) {
+        await _firestore
+            .collection(FirestoreConstants.chatsCollection)
+            .doc(chatId)
+            .update({
+              'deletedBy': FieldValue.arrayRemove([otherUserId]),
+            });
+      }
 
       if (otherUserId.isNotEmpty) {
         batch.update(

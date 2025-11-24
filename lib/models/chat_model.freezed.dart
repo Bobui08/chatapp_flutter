@@ -29,6 +29,7 @@ mixin _$ChatModel {
   DateTime get lastMessageTime => throw _privateConstructorUsedError;
   Map<String, int> get unreadCount => throw _privateConstructorUsedError;
   List<String> get deletedBy => throw _privateConstructorUsedError;
+  Map<String, dynamic> get deletedAt => throw _privateConstructorUsedError;
 
   /// Serializes this ChatModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -53,6 +54,7 @@ abstract class $ChatModelCopyWith<$Res> {
     @TimestampConverter() DateTime lastMessageTime,
     Map<String, int> unreadCount,
     List<String> deletedBy,
+    Map<String, dynamic> deletedAt,
   });
 }
 
@@ -78,6 +80,7 @@ class _$ChatModelCopyWithImpl<$Res, $Val extends ChatModel>
     Object? lastMessageTime = null,
     Object? unreadCount = null,
     Object? deletedBy = null,
+    Object? deletedAt = null,
   }) {
     return _then(
       _value.copyWith(
@@ -109,6 +112,10 @@ class _$ChatModelCopyWithImpl<$Res, $Val extends ChatModel>
                 ? _value.deletedBy
                 : deletedBy // ignore: cast_nullable_to_non_nullable
                       as List<String>,
+            deletedAt: null == deletedAt
+                ? _value.deletedAt
+                : deletedAt // ignore: cast_nullable_to_non_nullable
+                      as Map<String, dynamic>,
           )
           as $Val,
     );
@@ -132,6 +139,7 @@ abstract class _$$ChatModelImplCopyWith<$Res>
     @TimestampConverter() DateTime lastMessageTime,
     Map<String, int> unreadCount,
     List<String> deletedBy,
+    Map<String, dynamic> deletedAt,
   });
 }
 
@@ -156,6 +164,7 @@ class __$$ChatModelImplCopyWithImpl<$Res>
     Object? lastMessageTime = null,
     Object? unreadCount = null,
     Object? deletedBy = null,
+    Object? deletedAt = null,
   }) {
     return _then(
       _$ChatModelImpl(
@@ -187,6 +196,10 @@ class __$$ChatModelImplCopyWithImpl<$Res>
             ? _value._deletedBy
             : deletedBy // ignore: cast_nullable_to_non_nullable
                   as List<String>,
+        deletedAt: null == deletedAt
+            ? _value._deletedAt
+            : deletedAt // ignore: cast_nullable_to_non_nullable
+                  as Map<String, dynamic>,
       ),
     );
   }
@@ -203,9 +216,11 @@ class _$ChatModelImpl extends _ChatModel {
     @TimestampConverter() required this.lastMessageTime,
     final Map<String, int> unreadCount = const {},
     final List<String> deletedBy = const [],
+    final Map<String, dynamic> deletedAt = const {},
   }) : _participants = participants,
        _unreadCount = unreadCount,
        _deletedBy = deletedBy,
+       _deletedAt = deletedAt,
        super._();
 
   factory _$ChatModelImpl.fromJson(Map<String, dynamic> json) =>
@@ -247,9 +262,18 @@ class _$ChatModelImpl extends _ChatModel {
     return EqualUnmodifiableListView(_deletedBy);
   }
 
+  final Map<String, dynamic> _deletedAt;
+  @override
+  @JsonKey()
+  Map<String, dynamic> get deletedAt {
+    if (_deletedAt is EqualUnmodifiableMapView) return _deletedAt;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(_deletedAt);
+  }
+
   @override
   String toString() {
-    return 'ChatModel(chatId: $chatId, participants: $participants, lastMessage: $lastMessage, lastSenderId: $lastSenderId, lastMessageTime: $lastMessageTime, unreadCount: $unreadCount, deletedBy: $deletedBy)';
+    return 'ChatModel(chatId: $chatId, participants: $participants, lastMessage: $lastMessage, lastSenderId: $lastSenderId, lastMessageTime: $lastMessageTime, unreadCount: $unreadCount, deletedBy: $deletedBy, deletedAt: $deletedAt)';
   }
 
   @override
@@ -275,6 +299,10 @@ class _$ChatModelImpl extends _ChatModel {
             const DeepCollectionEquality().equals(
               other._deletedBy,
               _deletedBy,
+            ) &&
+            const DeepCollectionEquality().equals(
+              other._deletedAt,
+              _deletedAt,
             ));
   }
 
@@ -289,6 +317,7 @@ class _$ChatModelImpl extends _ChatModel {
     lastMessageTime,
     const DeepCollectionEquality().hash(_unreadCount),
     const DeepCollectionEquality().hash(_deletedBy),
+    const DeepCollectionEquality().hash(_deletedAt),
   );
 
   /// Create a copy of ChatModel
@@ -314,6 +343,7 @@ abstract class _ChatModel extends ChatModel {
     @TimestampConverter() required final DateTime lastMessageTime,
     final Map<String, int> unreadCount,
     final List<String> deletedBy,
+    final Map<String, dynamic> deletedAt,
   }) = _$ChatModelImpl;
   const _ChatModel._() : super._();
 
@@ -335,6 +365,8 @@ abstract class _ChatModel extends ChatModel {
   Map<String, int> get unreadCount;
   @override
   List<String> get deletedBy;
+  @override
+  Map<String, dynamic> get deletedAt;
 
   /// Create a copy of ChatModel
   /// with the given fields replaced by the non-null parameter values.

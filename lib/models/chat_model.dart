@@ -26,6 +26,7 @@ sealed class ChatModel with _$ChatModel {
     @TimestampConverter() required DateTime lastMessageTime,
     @Default({}) Map<String, int> unreadCount,
     @Default([]) List<String> deletedBy,
+    @Default({}) Map<String, dynamic> deletedAt,
   }) = _ChatModel;
 
   factory ChatModel.fromJson(Map<String, dynamic> json) =>
@@ -47,6 +48,7 @@ sealed class ChatModel with _$ChatModel {
           : DateTime.now(),
       unreadCount: Map<String, int>.from(data['unreadCount'] ?? {}),
       deletedBy: List<String>.from(data['deletedBy'] ?? []),
+      deletedAt: Map<String, dynamic>.from(data['deletedAt'] ?? {}),
     );
   }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
+import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
 import 'package:chatapp_flutter/features/chat/services/chat_service.dart';
 import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
 import 'package:chatapp_flutter/models/message_model.dart';
@@ -70,6 +71,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         });
       },
     );
+  }
+
+  @override
+  void handleTextChange(String text) {
+    super.handleTextChange(text);
+    final localStorage = ref.read(localStorageServiceProvider);
+    if (text.trim().isEmpty) {
+      localStorage.clearDraft(widget.chatId);
+    } else {
+      localStorage.saveDraft(widget.chatId, text);
+    }
   }
 
   // send text message
