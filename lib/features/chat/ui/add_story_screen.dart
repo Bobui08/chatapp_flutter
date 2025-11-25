@@ -9,6 +9,7 @@ import 'package:chatapp_flutter/features/chat/providers/story_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
 import 'package:pro_image_editor/pro_image_editor.dart';
+import 'package:chatapp_flutter/core/providers/media_compression_provider.dart';
 import 'package:path_provider/path_provider.dart';
 
 class AddStoryScreen extends ConsumerStatefulWidget {
@@ -143,15 +144,23 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
           // Initialize video controller if it's a video
           _videoController = VideoPlayerController.file(file)
             ..initialize().then((_) {
-              setState(() {});
+              if (_videoController!.value.duration.inSeconds > 30) {
+                _showError(
+                  'Video is too long. Please choose a video under 30 seconds.',
+                );
+                _videoController?.dispose();
+                _videoController = null;
+                return;
+              }
+
+              setState(() {
+                _selectedImage = file;
+                _mediaType = mediaType;
+              });
+
               _videoController!.play();
               _videoController!.setLooping(true);
             });
-
-          setState(() {
-            _selectedImage = file;
-            _mediaType = mediaType;
-          });
         }
       }
     } catch (e) {
@@ -159,18 +168,47 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
     }
   }
 
+  String _loadingStatus = 'Uploading story...';
+
   Future<void> _uploadStory() async {
     if (_selectedImage == null || _mediaType == null) return;
 
     setState(() {
       _isUploading = true;
+      _loadingStatus = 'Compressing media...';
     });
 
     try {
+      final compressionService = ref.read(mediaCompressionServiceProvider);
+      File? fileToUpload = _selectedImage;
+
+      // Compress media
+      if (_mediaType == 'image') {
+        final compressed = await compressionService.compressImage(
+          _selectedImage!,
+        );
+        if (compressed != null) {
+          fileToUpload = compressed;
+        }
+      } else if (_mediaType == 'video') {
+        final compressed = await compressionService.compressVideo(
+          _selectedImage!,
+        );
+        if (compressed != null) {
+          fileToUpload = compressed;
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _loadingStatus = 'Uploading story...';
+        });
+      }
+
       final supabase = Supabase.instance.client;
 
       // Generate unique filename with timestamp
-      final fileExt = path.extension(_selectedImage!.path);
+      final fileExt = path.extension(fileToUpload!.path);
       final fileName =
           '${DateTime.now().millisecondsSinceEpoch}${fileExt.isEmpty ? '.jpg' : fileExt}';
       final filePath = 'stories/$fileName';
@@ -180,7 +218,7 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
           .from('chatapp-stories')
           .upload(
             filePath,
-            _selectedImage!,
+            fileToUpload,
             fileOptions: const FileOptions(cacheControl: '3600', upsert: false),
           );
 
@@ -209,6 +247,10 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
         setState(() {
           _isUploading = false;
         });
+      }
+      // Clear video cache if needed
+      if (_mediaType == 'video') {
+        ref.read(mediaCompressionServiceProvider).clearCache();
       }
     }
   }
@@ -373,15 +415,15 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
         if (_isUploading)
           Container(
             color: Colors.black54,
-            child: const Center(
+            child: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator(color: Colors.white),
-                  SizedBox(height: 16),
+                  const CircularProgressIndicator(color: Colors.white),
+                  const SizedBox(height: 16),
                   Text(
-                    'Uploading story...',
-                    style: TextStyle(color: Colors.white, fontSize: 16),
+                    _loadingStatus,
+                    style: const TextStyle(color: Colors.white, fontSize: 16),
                   ),
                 ],
               ),

@@ -57,15 +57,17 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
 
     // Initialize video controller if it's a video
     if (story.mediaType == 'video') {
-      _videoController =
-          VideoPlayerController.networkUrl(Uri.parse(story.mediaUrl))
-            ..initialize().then((_) {
-              if (mounted) {
-                setState(() {});
-                _videoController!.play();
-                _startProgress();
-              }
-            });
+      // Use cache manager to get file (download or retrieve from cache)
+      final file = await StoryMediaCacheManager().getSingleFile(story.mediaUrl);
+
+      _videoController = VideoPlayerController.file(file)
+        ..initialize().then((_) {
+          if (mounted) {
+            setState(() {});
+            _videoController!.play();
+            _startProgress(); // Start progress after video initialized
+          }
+        });
     }
   }
 
@@ -74,9 +76,14 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
 
     final story = widget.userStories.stories[_currentIndex];
 
-    final duration = story.mediaType == 'video'
-        ? const Duration(seconds: 15)
-        : const Duration(seconds: 5);
+    Duration duration;
+    if (story.mediaType == 'video' &&
+        _videoController != null &&
+        _videoController!.value.isInitialized) {
+      duration = _videoController!.value.duration;
+    } else {
+      duration = const Duration(seconds: 5);
+    }
 
     _animationController.duration = duration;
     _animationController.forward();
@@ -120,6 +127,9 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
   void _onTapDown(TapDownDetails details) {
     _timer?.cancel();
     _animationController.stop();
+    if (_videoController != null && _videoController!.value.isInitialized) {
+      _videoController!.pause();
+    }
   }
 
   void _onTapUp(TapUpDetails details) {
@@ -132,6 +142,9 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
       _onNext();
     } else {
       _animationController.forward();
+      if (_videoController != null && _videoController!.value.isInitialized) {
+        _videoController!.play();
+      }
       final remaining =
           (_animationController.duration! * (1 - _animationController.value));
       _timer = Timer(remaining, () {
@@ -308,7 +321,7 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
                 setState(() {
                   _isImageLoaded = true;
                 });
-                _startProgress();
+                _startProgress(); // Start progress NOW that image is ready
               }
             });
 

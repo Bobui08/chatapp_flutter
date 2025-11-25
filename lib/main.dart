@@ -140,7 +140,6 @@ class _MyAppState extends ConsumerState<MyApp> {
       );
     }
 
-    // Only watch appStateProvider after Firebase is initialized
     if (Firebase.apps.isNotEmpty) {
       ref.watch(appStateProvider);
     }
