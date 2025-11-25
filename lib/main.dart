@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:chatapp_flutter/core/providers/theme_provider.dart';
 import 'package:chatapp_flutter/features/auth/providers/app_state_provider.dart';
 import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
+import 'package:chatapp_flutter/core/themes/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -106,17 +107,18 @@ class _MyAppState extends ConsumerState<MyApp> {
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeNotifierProvider);
-    // Ensure AppState is initialized to handle online status and lifecycle
-    ref.watch(appStateProvider);
 
     if (_isLoading) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          textTheme: GoogleFonts.manropeTextTheme(),
-          fontFamily: GoogleFonts.manrope().fontFamily,
+        theme: AppTheme.lightTheme.copyWith(
+          textTheme: GoogleFonts.manropeTextTheme(
+            AppTheme.lightTheme.textTheme,
+          ),
         ),
-        darkTheme: ThemeData.dark(),
+        darkTheme: AppTheme.darkTheme.copyWith(
+          textTheme: GoogleFonts.manropeTextTheme(AppTheme.darkTheme.textTheme),
+        ),
         themeMode: themeMode,
         home: const Scaffold(body: Center(child: CircularProgressIndicator())),
       );
@@ -125,23 +127,32 @@ class _MyAppState extends ConsumerState<MyApp> {
     if (!_hasSeenSplash) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          textTheme: GoogleFonts.manropeTextTheme(),
-          fontFamily: GoogleFonts.manrope().fontFamily,
+        theme: AppTheme.lightTheme.copyWith(
+          textTheme: GoogleFonts.manropeTextTheme(
+            AppTheme.lightTheme.textTheme,
+          ),
         ),
-        darkTheme: ThemeData.dark(),
+        darkTheme: AppTheme.darkTheme.copyWith(
+          textTheme: GoogleFonts.manropeTextTheme(AppTheme.darkTheme.textTheme),
+        ),
         themeMode: themeMode,
         home: SplashScreen(onFinished: _onSplashFinished),
       );
     }
 
+    // Only watch appStateProvider after Firebase is initialized
+    if (Firebase.apps.isNotEmpty) {
+      ref.watch(appStateProvider);
+    }
+
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        textTheme: GoogleFonts.manropeTextTheme(),
-        fontFamily: GoogleFonts.manrope().fontFamily,
+      theme: AppTheme.lightTheme.copyWith(
+        textTheme: GoogleFonts.manropeTextTheme(AppTheme.lightTheme.textTheme),
       ),
-      darkTheme: ThemeData.dark(),
+      darkTheme: AppTheme.darkTheme.copyWith(
+        textTheme: GoogleFonts.manropeTextTheme(AppTheme.darkTheme.textTheme),
+      ),
       themeMode: themeMode,
       routerConfig: router,
     );

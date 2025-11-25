@@ -177,7 +177,7 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
         password: formState.password,
       );
       formNotifer.setLoading(false);
-      if (res == "success") {
+      if (res.isSuccess) {
         context.go(Routes.main);
         showAppSnackbar(
           context: context,
@@ -188,7 +188,7 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
         showAppSnackbar(
           context: context,
           type: SnackbarType.error,
-          description: res,
+          description: res.failure,
         );
       }
     }
@@ -196,12 +196,9 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // Background - 2 phần: trắng trên, xanh dưới
           Column(
             children: [
-              // Phần trắng trên (40%)
               Expanded(flex: 40, child: Container(color: Colors.white)),
-              // Phần xanh dưới (60%) với viền trên bo cong
               Expanded(
                 flex: 60,
                 child: Container(

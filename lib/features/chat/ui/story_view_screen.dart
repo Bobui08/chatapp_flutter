@@ -5,6 +5,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chatapp_flutter/models/story_model.dart';
 import 'package:chatapp_flutter/features/chat/providers/story_provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:chatapp_flutter/core/cache/story_media_cache_manager.dart';
 
 class StoryViewScreen extends ConsumerStatefulWidget {
   final UserStories userStories;
@@ -22,6 +24,7 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
   int _currentIndex = 0;
   Timer? _timer;
   VideoPlayerController? _videoController;
+  bool _isImageLoaded = false;
 
   @override
   void initState() {
@@ -33,14 +36,18 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
   }
 
   void _loadStory() async {
+    final story = widget.userStories.stories[_currentIndex];
+
+    _timer?.cancel();
     _animationController.stop();
     _animationController.reset();
+    setState(() {
+      _isImageLoaded = false;
+    });
 
     // Dispose old video controller
     _videoController?.dispose();
     _videoController = null;
-
-    final story = widget.userStories.stories[_currentIndex];
 
     // Mark story as viewed
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
@@ -56,11 +63,17 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
               if (mounted) {
                 setState(() {});
                 _videoController!.play();
+                _startProgress();
               }
             });
     }
+  }
 
-    // Set duration (5 seconds for images, longer for videos)
+  void _startProgress() {
+    if (!mounted) return;
+
+    final story = widget.userStories.stories[_currentIndex];
+
     final duration = story.mediaType == 'video'
         ? const Duration(seconds: 15)
         : const Duration(seconds: 5);
@@ -275,30 +288,37 @@ class _StoryViewScreenState extends ConsumerState<StoryViewScreen>
         );
       }
     } else {
-      // Image
+      // Image with Persistent Disk Cache
       return SizedBox(
         width: double.infinity,
         height: double.infinity,
-        child: Image.network(
-          story.mediaUrl,
+        child: CachedNetworkImage(
+          imageUrl: story.mediaUrl,
+          cacheManager: StoryMediaCacheManager(),
           fit: BoxFit.contain,
-          loadingBuilder: (context, child, loadingProgress) {
-            if (loadingProgress == null) return child;
-            return Center(
-              child: CircularProgressIndicator(
-                value: loadingProgress.expectedTotalBytes != null
-                    ? loadingProgress.cumulativeBytesLoaded /
-                          loadingProgress.expectedTotalBytes!
-                    : null,
-                color: Colors.white,
-              ),
+          placeholder: (context, url) {
+            return const Center(
+              child: CircularProgressIndicator(color: Colors.white),
             );
           },
-          errorBuilder: (context, error, stackTrace) {
+          imageBuilder: (context, imageProvider) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              final storyIndex = widget.userStories.stories.indexOf(story);
+              if (mounted && !_isImageLoaded && storyIndex == _currentIndex) {
+                setState(() {
+                  _isImageLoaded = true;
+                });
+                _startProgress();
+              }
+            });
+
+            return Image(image: imageProvider, fit: BoxFit.contain);
+          },
+          errorWidget: (context, url, error) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+                children: const [
                   Icon(Icons.error_outline, size: 60, color: Colors.white),
                   SizedBox(height: 16),
                   Text(

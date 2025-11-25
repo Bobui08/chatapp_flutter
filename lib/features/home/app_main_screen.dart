@@ -5,6 +5,7 @@ import 'package:chatapp_flutter/features/call-history/ui/call_history_screen.dar
 import 'package:chatapp_flutter/features/profile/ui/profile_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/user_list_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:chatapp_flutter/core/themes/app_color.dart';
 import 'package:ionicons/ionicons.dart';
 
 class AppMainScreen extends StatefulWidget {
@@ -46,11 +47,11 @@ class _AppMainScreenState extends State<AppMainScreen>
       duration: Duration(milliseconds: 300),
       vsync: this,
     );
-    
+
     _screens = [
       ChatListScreen(),
       UserListScreen(),
-      ChatListScreen(), 
+      const SizedBox(), // Placeholder for FAB
       CallHistoryScreen(),
       ProfileScreen(),
     ];
@@ -107,7 +108,7 @@ class _AppMainScreenState extends State<AppMainScreen>
                 icon,
                 size: isSelected ? 28 : 26,
                 color: isSelected
-                    ? Color(0xFF9C27B0)
+                    ? AppColors.primary
                     : Colors.white.withValues(alpha: 0.5),
               ),
             ),
@@ -130,25 +131,21 @@ class _AppMainScreenState extends State<AppMainScreen>
               height: 60,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFF9C27B0), Color(0xFF7B1FA2)],
+                  colors: [AppColors.primary, AppColors.primaryDark],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: Color(0xFF9C27B0).withValues(alpha: 0.5),
+                    color: AppColors.primary.withValues(alpha: 0.5),
                     blurRadius: 16,
                     spreadRadius: 1,
                     offset: Offset(0, 4),
                   ),
                 ],
               ),
-              child: Icon(
-                Icons.add,
-                color: Colors.white,
-                size: 30,
-              ),
+              child: Icon(Icons.add, color: Colors.white, size: 30),
             ),
           );
         },
@@ -161,15 +158,9 @@ class _AppMainScreenState extends State<AppMainScreen>
     return Scaffold(
       body: Stack(
         children: [
-          IndexedStack(
-            index: _currentIndex,
-            children: _screens,
-          ),
+          IndexedStack(index: _currentIndex, children: _screens),
           if (_isMenuOpen)
-            FanOutMenu(
-              controller: _menuController,
-              onClose: _closeMenu,
-            ),
+            FanOutMenu(controller: _menuController, onClose: _closeMenu),
         ],
       ),
       backgroundColor: Colors.grey.shade50,
@@ -182,7 +173,7 @@ class _AppMainScreenState extends State<AppMainScreen>
             margin: EdgeInsets.only(left: 24, right: 24, bottom: 24),
             padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             decoration: BoxDecoration(
-              color: Color(0xFF2A3139),
+              color: AppColors.navBarBackground,
               borderRadius: BorderRadius.circular(999),
               boxShadow: [
                 BoxShadow(
@@ -195,10 +186,7 @@ class _AppMainScreenState extends State<AppMainScreen>
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                BubbleHighlight(
-                  currentIndex: _currentIndex,
-                  itemCount: 4,
-                ),
+                BubbleHighlight(currentIndex: _currentIndex, itemCount: 4),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
@@ -212,10 +200,7 @@ class _AppMainScreenState extends State<AppMainScreen>
               ],
             ),
           ),
-          Positioned(
-            bottom: 28 + 56 + 8 - 30,
-            child: _buildCenterFAB(),
-          ),
+          Positioned(bottom: 28 + 56 + 8 - 30, child: _buildCenterFAB()),
         ],
       ),
     );

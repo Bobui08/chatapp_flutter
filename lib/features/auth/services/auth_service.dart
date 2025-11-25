@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:chatapp_flutter/core/services/presence_service.dart';
+import 'package:chatapp_flutter/utils/operation_result.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -13,14 +14,14 @@ class AuthService {
 
   AuthService(this._ref);
 
-  Future<String> signUpUser({
+  Future<Result<void, String>> signUpUser({
     required String email,
     required String password,
     required String name,
   }) async {
     try {
       if (email.isEmpty || password.isEmpty || name.isEmpty) {
-        return "Please enter all fields";
+        return const Failure("Please enter all fields");
       }
       UserCredential cred = await _auth.createUserWithEmailAndPassword(
         email: email,
@@ -43,20 +44,20 @@ class AuthService {
       final presenceService = _ref.read(presenceServiceProvider);
       await presenceService.configureUserPresence();
 
-      return "success";
+      return const Success(null);
     } catch (e) {
-      return e.toString();
+      return Failure(e.toString());
     }
   }
 
   // Login with online status update
-  Future<String> loginUser({
+  Future<Result<void, String>> loginUser({
     required String email,
     required String password,
   }) async {
     try {
       if (email.isEmpty || password.isEmpty) {
-        return "Please enter all fields";
+        return const Failure("Please enter all fields");
       }
       await _auth.signInWithEmailAndPassword(email: email, password: password);
 
@@ -71,9 +72,9 @@ class AuthService {
         final presenceService = _ref.read(presenceServiceProvider);
         await presenceService.configureUserPresence();
       }
-      return "success";
+      return const Success(null);
     } catch (e) {
-      return e.toString();
+      return Failure(e.toString());
     }
   }
 

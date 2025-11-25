@@ -8,6 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:chatapp_flutter/features/chat/providers/story_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:chatapp_flutter/features/common/widgets/snackbar_helper.dart';
+import 'package:pro_image_editor/pro_image_editor.dart';
+import 'package:path_provider/path_provider.dart';
 
 class AddStoryScreen extends ConsumerStatefulWidget {
   const AddStoryScreen({super.key});
@@ -38,11 +40,36 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
         imageQuality: 85,
       );
 
-      if (image != null) {
-        setState(() {
-          _selectedImage = File(image.path);
-          _mediaType = 'image';
-        });
+      if (image != null && mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ProImageEditor.file(
+              File(image.path),
+              callbacks: ProImageEditorCallbacks(
+                onImageEditingComplete: (bytes) async {
+                  final tempDir = await getTemporaryDirectory();
+                  final tempFile = File(
+                    '${tempDir.path}/edited_${DateTime.now().millisecondsSinceEpoch}.jpg',
+                  );
+                  await tempFile.writeAsBytes(bytes);
+
+                  if (mounted) {
+                    setState(() {
+                      _selectedImage = tempFile;
+                      _mediaType = 'image';
+                    });
+                  }
+                },
+                onCloseEditor: (mode) {
+                  if (mounted) {
+                    Navigator.pop(context);
+                  }
+                },
+              ),
+            ),
+          ),
+        );
       }
     } catch (e) {
       _showError('Failed to pick image: $e');
@@ -80,20 +107,52 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
         // Dispose old video controller if exists
         _videoController?.dispose();
 
-        // Initialize video controller if it's a video
-        if (mediaType == 'video') {
+        if (mediaType == 'image') {
+          if (mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ProImageEditor.file(
+                  file,
+                  callbacks: ProImageEditorCallbacks(
+                    onImageEditingComplete: (bytes) async {
+                      final tempDir = await getTemporaryDirectory();
+                      final tempFile = File(
+                        '${tempDir.path}/edited_${DateTime.now().millisecondsSinceEpoch}.jpg',
+                      );
+                      await tempFile.writeAsBytes(bytes);
+
+                      if (mounted) {
+                        setState(() {
+                          _selectedImage = tempFile;
+                          _mediaType = 'image';
+                        });
+                      }
+                    },
+                    onCloseEditor: (mode) {
+                      if (mounted) {
+                        Navigator.pop(context);
+                      }
+                    },
+                  ),
+                ),
+              ),
+            );
+          }
+        } else {
+          // Initialize video controller if it's a video
           _videoController = VideoPlayerController.file(file)
             ..initialize().then((_) {
               setState(() {});
               _videoController!.play();
               _videoController!.setLooping(true);
             });
-        }
 
-        setState(() {
-          _selectedImage = file;
-          _mediaType = mediaType;
-        });
+          setState(() {
+            _selectedImage = file;
+            _mediaType = mediaType;
+          });
+        }
       }
     } catch (e) {
       _showError('Failed to pick media: $e');
@@ -210,16 +269,10 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
         title: const Text('Add Story', style: TextStyle(color: Colors.white)),
         actions: [
           if (_selectedImage != null && !_isUploading)
-            TextButton(
+            IconButton(
               onPressed: _uploadStory,
-              child: const Text(
-                'POST',
-                style: TextStyle(
-                  color: Colors.blue,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
+              icon: const Icon(Icons.send, color: Colors.blue),
+              tooltip: 'Send Story',
             ),
         ],
       ),

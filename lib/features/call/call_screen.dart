@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:videosdk/videosdk.dart';
+import 'package:pip_view/pip_view.dart';
 import '../../core/services/videosdk_service.dart';
 
 class CallScreen extends StatefulWidget {
@@ -98,111 +99,7 @@ class _CallScreenState extends State<CallScreen> {
 
   void _leaveCall() {
     _room.leave();
-
-    // Calculate call duration in seconds
-    int callDuration = 0;
-    if (_callStartTime != null) {
-      callDuration = DateTime.now().difference(_callStartTime!).inSeconds;
-    }
-
-    // Return duration to previous screen
-    Navigator.pop(context, callDuration);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Meeting ID: ${widget.meetingId}',
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                  Text(
-                    '${participants.length} participant(s)',
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                ],
-              ),
-            ),
-
-            // Video Grid
-            Expanded(
-              child: participants.isEmpty
-                  ? const Center(
-                      child: CircularProgressIndicator(color: Colors.white),
-                    )
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(8),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: participants.length > 2 ? 2 : 1,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                      ),
-                      itemCount: participants.length,
-                      itemBuilder: (context, index) {
-                        final participant = participants.values.elementAt(
-                          index,
-                        );
-                        return ParticipantTile(
-                          participant: participant,
-                          isVideoCall: widget.isVideoCall,
-                        );
-                      },
-                    ),
-            ),
-
-            // Controls
-            Container(
-              padding: const EdgeInsets.all(24),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  // Mic button
-                  FloatingActionButton(
-                    heroTag: 'mic_button',
-                    onPressed: _toggleMic,
-                    backgroundColor: isMicOn ? Colors.white : Colors.red,
-                    child: Icon(
-                      isMicOn ? Icons.mic : Icons.mic_off,
-                      color: isMicOn ? Colors.black : Colors.white,
-                    ),
-                  ),
-
-                  // End call button
-                  FloatingActionButton(
-                    heroTag: 'end_call_button',
-                    onPressed: _leaveCall,
-                    backgroundColor: Colors.red,
-                    child: const Icon(Icons.call_end, color: Colors.white),
-                  ),
-
-                  // Camera button (only for video calls)
-                  if (widget.isVideoCall)
-                    FloatingActionButton(
-                      heroTag: 'camera_button',
-                      onPressed: _toggleCamera,
-                      backgroundColor: isCameraOn ? Colors.white : Colors.red,
-                      child: Icon(
-                        isCameraOn ? Icons.videocam : Icons.videocam_off,
-                        color: isCameraOn ? Colors.black : Colors.white,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    Navigator.pop(context);
   }
 
   @override
@@ -210,9 +107,89 @@ class _CallScreenState extends State<CallScreen> {
     _room.leave();
     super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) {
+    return PIPView(
+      builder: (context, isFloating) {
+        return Scaffold(
+          backgroundColor: Colors.black,
+          appBar: isFloating
+              ? null
+              : AppBar(
+                  backgroundColor: Colors.black,
+                  title: Text(
+                    'Call - ${widget.meetingId}',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  iconTheme: const IconThemeData(color: Colors.white),
+                ),
+          body: participants.isEmpty
+              ? const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                )
+              : GridView.builder(
+                  padding: const EdgeInsets.all(8),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: isFloating ? 1 : 2,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 0.75,
+                  ),
+                  itemCount: participants.length,
+                  itemBuilder: (context, index) {
+                    final participant = participants.values.elementAt(index);
+                    return ParticipantTile(
+                      participant: participant,
+                      isVideoCall: widget.isVideoCall,
+                    );
+                  },
+                ),
+          bottomNavigationBar: isFloating
+              ? null
+              : Container(
+                  color: Colors.black,
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      FloatingActionButton(
+                        onPressed: _toggleMic,
+                        backgroundColor: isMicOn ? Colors.white : Colors.red,
+                        child: Icon(
+                          isMicOn ? Icons.mic : Icons.mic_off,
+                          color: isMicOn ? Colors.black : Colors.white,
+                        ),
+                      ),
+                      FloatingActionButton(
+                        onPressed: _toggleCamera,
+                        backgroundColor: isCameraOn ? Colors.white : Colors.red,
+                        child: Icon(
+                          isCameraOn ? Icons.videocam : Icons.videocam_off,
+                          color: isCameraOn ? Colors.black : Colors.white,
+                        ),
+                      ),
+                      FloatingActionButton(
+                        onPressed: () {
+                          PIPView.of(context)?.presentBelow(const SizedBox());
+                        },
+                        backgroundColor: Colors.blue,
+                        child: const Icon(Icons.picture_in_picture_alt),
+                      ),
+                      FloatingActionButton(
+                        onPressed: _leaveCall,
+                        backgroundColor: Colors.red,
+                        child: const Icon(Icons.call_end),
+                      ),
+                    ],
+                  ),
+                ),
+        );
+      },
+    );
+  }
 }
 
-// Participant Tile Widget
 class ParticipantTile extends StatefulWidget {
   final Participant participant;
   final bool isVideoCall;

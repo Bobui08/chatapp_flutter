@@ -9,8 +9,9 @@ part 'app_state_provider.g.dart';
 
 @Riverpod(keepAlive: true)
 class AppState extends _$AppState with WidgetsBindingObserver {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  // Lazy getters to prevent accessing Firebase before it's initialized
+  FirebaseAuth get _auth => FirebaseAuth.instance;
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
 
   @override
   bool build() {
@@ -45,7 +46,7 @@ class AppState extends _$AppState with WidgetsBindingObserver {
   }
 
   Future<void> initializeUserSession() async {
-    if (state) return; // Already initialized
+    if (state) return;
 
     final user = _auth.currentUser;
     if (user == null) return;

@@ -36,6 +36,9 @@ class AppColors {
   static const Color online = Color(0xFF31A24C);
   static const Color offline = Color(0xFFB0B3B8);
 
+  // Navigation Bar
+  static const Color navBarBackground = Color(0xFF2A3139);
+
   // Legacy colors (to be refactored)
   static const blueberry10 = primaryLight;
 }

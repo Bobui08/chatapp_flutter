@@ -23,7 +23,7 @@ class SignupScreen extends ConsumerWidget {
         name: formState.name,
       );
       formNotifer.setLoading(false);
-      if (res == "success" && context.mounted) {
+      if (res.isSuccess && context.mounted) {
         context.go(Routes.login);
         showAppSnackbar(
           context: context,
@@ -35,7 +35,7 @@ class SignupScreen extends ConsumerWidget {
           showAppSnackbar(
             context: context,
             type: SnackbarType.error,
-            description: res,
+            description: res.failure,
           );
         }
       }

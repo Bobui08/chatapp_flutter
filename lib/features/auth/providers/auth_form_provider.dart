@@ -31,8 +31,16 @@ class AuthForm extends _$AuthForm {
 
   void updatePassword(String password) {
     String? passwordError;
-    if (password.isNotEmpty && password.length < 6) {
-      passwordError = 'Password must be at least 6 characters';
+    if (password.isNotEmpty) {
+      if (password.length < 8) {
+        passwordError = 'Password must be at least 8 characters';
+      } else if (!RegExp(r'(?=.*[A-Z])').hasMatch(password)) {
+        passwordError = 'Password must contain at least one uppercase letter';
+      } else if (!RegExp(r'(?=.*[0-9])').hasMatch(password)) {
+        passwordError = 'Password must contain at least one number';
+      } else if (!RegExp(r'(?=.*[!@#\$&*~])').hasMatch(password)) {
+        passwordError = 'Password must contain at least one special character';
+      }
     }
     state = state.copyWith(password: password, passwordError: passwordError);
   }
