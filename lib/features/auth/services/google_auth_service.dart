@@ -11,9 +11,27 @@ class FirebaseServices {
 
   static Future<void> initSignIn() async {
     if (!isInitialize) {
-      // Optionally, you can perform a silent sign-in or just set isInitialize to true
       await _googleSignIn.signInSilently();
       isInitialize = true;
+    }
+  }
+
+  /// Sign in with Google and return credential (for account linking)
+  static Future<AuthCredential?> signInWithGoogleForLinking() async {
+    try {
+      await initSignIn();
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      if (googleUser == null) return null;
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+      return credential;
+    } catch (e) {
+      print('Error getting Google credential for linking: $e');
+      return null;
     }
   }
 

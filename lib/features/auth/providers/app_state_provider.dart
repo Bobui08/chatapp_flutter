@@ -7,7 +7,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app_state_provider.g.dart';
 
-/// Manages app lifecycle and user session state
 @Riverpod(keepAlive: true)
 class AppState extends _$AppState with WidgetsBindingObserver {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -15,18 +14,15 @@ class AppState extends _$AppState with WidgetsBindingObserver {
 
   @override
   bool build() {
-    // Initialize lifecycle observer
     WidgetsBinding.instance.addObserver(this);
 
-    // Cleanup observer when provider is disposed
     ref.onDispose(() {
       WidgetsBinding.instance.removeObserver(this);
     });
 
-    // Initialize session asynchronously after build completes
     Future.microtask(() => initializeUserSession());
 
-    return false; // Initial state: not initialized
+    return false;
   }
 
   // Handle app lifecycle to update online/offline status
@@ -55,7 +51,6 @@ class AppState extends _$AppState with WidgetsBindingObserver {
     if (user == null) return;
 
     try {
-      // Initialize Presence Service
       final presenceService = ref.read(presenceServiceProvider);
       await presenceService.configureUserPresence();
 

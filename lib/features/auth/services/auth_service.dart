@@ -13,7 +13,6 @@ class AuthService {
 
   AuthService(this._ref);
 
-  // Sign up with online status update
   Future<String> signUpUser({
     required String email,
     required String password,
@@ -34,7 +33,7 @@ class AuthService {
         "name": name,
         "email": email,
         "photoURL": null,
-        "isOnline": false, // Initial state, will be updated by PresenceService
+        "isOnline": false,
         "provider": "email",
         'lastSeen': FieldValue.serverTimestamp(),
         "createdAt": FieldValue.serverTimestamp(),

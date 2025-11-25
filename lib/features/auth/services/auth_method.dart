@@ -11,7 +11,6 @@ class GoogleSignInService {
     try {
       print('Starting Google Sign-In...');
 
-      // Trigger the authentication flow
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
 
       if (googleUser == null) {
@@ -24,7 +23,6 @@ class GoogleSignInService {
 
       print('Google user: ${googleUser.email}');
 
-      // Obtain the auth details from the request
       final GoogleSignInAuthentication googleAuth =
           await googleUser.authentication;
 
@@ -78,6 +76,33 @@ class GoogleSignInService {
         code: 'ERROR_UNKNOWN',
         message: 'An unknown error occurred: $e',
       );
+    }
+  }
+
+  // Sign in with Google and return credential (for account linking)
+  static Future<AuthCredential?> signInWithGoogleForLinking() async {
+    try {
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+
+      if (googleUser == null) {
+        return null;
+      }
+
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+
+      if (googleAuth.accessToken == null || googleAuth.idToken == null) {
+        return null;
+      }
+
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      return credential;
+    } catch (e) {
+      return null;
     }
   }
 

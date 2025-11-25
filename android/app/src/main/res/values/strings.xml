@@ -7,6 +7,5 @@
     <string name="facebook_app_id">891004723813212</string>
     <string name="fb_login_protocol_scheme">fb891004723813212</string>
     <!-- Replace with your actual Facebook Client Token -->
-    <string name="facebook_client_token">
-        EAAMqXTQOW1wBPhE1Y8kgX23WrHqmWJjUD2aLCDRwlVPbGAlyZCpbWBF9DcbVH19tWDDp9ffq82raeQmeYVE6qn1WGDoH93eQmoaoLKF3fAp2HAFdoAFwZBWWwBFP8bp5ZCFw9SaMcTfVmg8LpppBa7NYR8ZALGWJvwtrsl2p7T9g5yre7AnHtQB46KJC1MgISmyvsWI1BtybeAWwm1EZCfgy3pdLWIhdZCYucN1wUI1BNwx4bI4EDaamBh6I0ZC7d2PfMVdMHVilwRgntMBxAZDZD</string>
+    <string name="facebook_client_token">70831170a14e8818ca092ae8793bfd3f3761f0f96cd4ada4ba5b323535c23f46908</string>
 </resources>

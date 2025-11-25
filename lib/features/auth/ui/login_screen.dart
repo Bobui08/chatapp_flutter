@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:chatapp_flutter/features/auth/ui/widgets/account_linking_dialog.dart';
 
 class UserLoginScreen extends ConsumerStatefulWidget {
   const UserLoginScreen({super.key});
@@ -56,7 +58,95 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
       final userCredential = await FacebookSignInService.signInWithFacebook();
       if (!mounted) return;
       if (userCredential != null) {
+        context.go(Routes.main);
+      }
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      if (e.code == 'account-exists-with-different-credential') {
+        await _handleAccountLinking(e);
+        return;
+      }
+      showAppSnackbar(
+        context: context,
+        type: SnackbarType.error,
+        description: "Facebook Login Failed: ${e.message}",
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackbar(
+        context: context,
+        type: SnackbarType.error,
+        description: "Facebook Login Failed",
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFacebookLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleAccountLinking(FirebaseAuthException error) async {
+    final email = error.email;
+    final pendingCredential = error.credential;
+
+    if (email == null || pendingCredential == null) {
+      if (!mounted) return;
+      showAppSnackbar(
+        context: context,
+        type: SnackbarType.error,
+        description: "Unable to link accounts. Please try again.",
+      );
+      return;
+    }
+
+    final bool? shouldLink = await showDialog<bool>(
+      context: context,
+      builder: (context) => AccountLinkingDialog(
+        email: email,
+        existingProvider: 'Google',
+        onLinkAccount: () => Navigator.of(context).pop(true),
+        onCancel: () => Navigator.of(context).pop(false),
+      ),
+    );
+
+    if (shouldLink != true || !mounted) return;
+
+    try {
+      setState(() {
+        _isFacebookLoading = true;
+      });
+
+      // Sign in with Google to get credential
+      final googleCredential =
+          await GoogleSignInService.signInWithGoogleForLinking();
+
+      if (googleCredential == null) {
         if (!mounted) return;
+        showAppSnackbar(
+          context: context,
+          type: SnackbarType.error,
+          description: "Google sign-in cancelled",
+        );
+        return;
+      }
+
+      // Sign in with the existing provider (Google)
+      final userCredential = await FirebaseAuth.instance.signInWithCredential(
+        googleCredential,
+      );
+
+      // Link the pending Facebook credential
+      if (userCredential.user != null) {
+        await FacebookSignInService.linkFacebookCredential(pendingCredential);
+
+        if (!mounted) return;
+        showAppSnackbar(
+          context: context,
+          type: SnackbarType.success,
+          description: "Accounts linked successfully!",
+        );
         context.go(Routes.main);
       }
     } catch (e) {
@@ -64,7 +154,7 @@ class _UserLoginScreenState extends ConsumerState<UserLoginScreen> {
       showAppSnackbar(
         context: context,
         type: SnackbarType.error,
-        description: "Facebook Login Failed",
+        description: "Failed to link accounts",
       );
     } finally {
       if (mounted) {

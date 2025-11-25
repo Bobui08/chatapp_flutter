@@ -9,25 +9,18 @@ class FacebookSignInService {
   /// Sign in with Facebook
   static Future<UserCredential?> signInWithFacebook() async {
     try {
-      print('Starting Facebook Sign-In...');
-
-      // Trigger the sign-in flow
       final LoginResult loginResult = await _facebookAuth.login(
         permissions: ['email', 'public_profile'],
       );
 
-      // Check if user cancelled the login
       if (loginResult.status == LoginStatus.cancelled) {
-        print('User cancelled Facebook Sign-In');
         throw FirebaseAuthException(
           code: 'ERROR_ABORTED_BY_USER',
           message: 'Sign in aborted by user',
         );
       }
 
-      // Check if login failed
       if (loginResult.status == LoginStatus.failed) {
-        print('Facebook Sign-In failed: ${loginResult.message}');
         throw FirebaseAuthException(
           code: 'ERROR_FACEBOOK_LOGIN_FAILED',
           message: loginResult.message ?? 'Facebook login failed',
@@ -44,40 +37,37 @@ class FacebookSignInService {
         );
       }
 
-      print('Facebook access token: ${accessToken.tokenString}');
-
       // Create a credential from the access token
       final OAuthCredential facebookAuthCredential =
           FacebookAuthProvider.credential(accessToken.tokenString);
 
       // Sign in to Firebase with the Facebook credentials
-      final UserCredential userCredential =
-          await _auth.signInWithCredential(facebookAuthCredential);
+      final UserCredential userCredential = await _auth.signInWithCredential(
+        facebookAuthCredential,
+      );
       final User? user = userCredential.user;
 
       if (user != null) {
-        // Get user data from Facebook
         final userData = await _facebookAuth.getUserData();
-        print('Facebook user data: $userData');
 
-        final userDoc =
-            FirebaseFirestore.instance.collection('users').doc(user.uid);
+        final userDoc = FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid);
         final docSnapshot = await userDoc.get();
 
         if (!docSnapshot.exists) {
-          // Create new user document
           await userDoc.set({
             'uid': user.uid,
             'name': user.displayName ?? userData['name'] ?? '',
             'email': user.email ?? userData['email'] ?? '',
-            'photoURL': user.photoURL ?? userData['picture']?['data']?['url'] ?? '',
+            'photoURL':
+                user.photoURL ?? userData['picture']?['data']?['url'] ?? '',
             'provider': 'facebook',
             'isOnline': true,
             'lastSeen': FieldValue.serverTimestamp(),
             'createdAt': FieldValue.serverTimestamp(),
           });
         } else {
-          // Update existing user
           await userDoc.update({
             'isOnline': true,
             'lastSeen': FieldValue.serverTimestamp(),
@@ -87,10 +77,17 @@ class FacebookSignInService {
 
       return userCredential;
     } on FirebaseAuthException catch (e) {
-      print('FirebaseAuthException: ${e.code} - ${e.message}');
+      if (e.code == 'account-exists-with-different-credential') {
+        throw FirebaseAuthException(
+          code: e.code,
+          message: e.message,
+          email: e.email,
+          credential: e.credential,
+        );
+      }
+
       rethrow;
     } catch (e) {
-      print('Error signing in with Facebook: $e');
       throw FirebaseAuthException(
         code: 'ERROR_UNKNOWN',
         message: 'An unknown error occurred: $e',
@@ -98,13 +95,26 @@ class FacebookSignInService {
     }
   }
 
-  /// Sign out from Facebook
+  /// Link Facebook credential to currently signed-in user
+  static Future<UserCredential> linkFacebookCredential(
+    AuthCredential credential,
+  ) async {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) {
+      throw FirebaseAuthException(
+        code: 'NO_CURRENT_USER',
+        message: 'No user is currently signed in',
+      );
+    }
+
+    return await currentUser.linkWithCredential(credential);
+  }
+
   static Future<void> signOut() async {
     try {
       await _facebookAuth.logOut();
       await _auth.signOut();
     } catch (e) {
-      print('Error signing out from Facebook: $e');
       rethrow;
     }
   }
@@ -114,9 +124,7 @@ class FacebookSignInService {
     try {
       return await _facebookAuth.accessToken;
     } catch (e) {
-      print('Error getting Facebook access token: $e');
       return null;
     }
   }
 }
-
