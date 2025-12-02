@@ -248,7 +248,6 @@ class _AddStoryScreenState extends ConsumerState<AddStoryScreen> {
           _isUploading = false;
         });
       }
-      // Clear video cache if needed
       if (_mediaType == 'video') {
         ref.read(mediaCompressionServiceProvider).clearCache();
       }

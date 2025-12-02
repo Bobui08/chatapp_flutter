@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:chatapp_flutter/core/providers/theme_provider.dart';
 import 'package:chatapp_flutter/features/auth/providers/app_state_provider.dart';
 import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
+import 'package:chatapp_flutter/core/services/notification_service.dart';
 import 'package:chatapp_flutter/core/themes/app_theme.dart';
 
 void main() async {
@@ -72,6 +73,7 @@ class _MyAppState extends ConsumerState<MyApp> {
   void initState() {
     super.initState();
     _checkSplashStatus();
+    ref.read(notificationServiceProvider).initialize();
   }
 
   Future<void> _checkSplashStatus() async {

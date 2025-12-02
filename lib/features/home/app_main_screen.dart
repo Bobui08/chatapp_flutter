@@ -5,17 +5,19 @@ import 'package:chatapp_flutter/features/call-history/ui/call_history_screen.dar
 import 'package:chatapp_flutter/features/profile/ui/profile_screen.dart';
 import 'package:chatapp_flutter/features/chat/ui/user_list_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chatapp_flutter/core/themes/app_color.dart';
 import 'package:ionicons/ionicons.dart';
+import 'package:chatapp_flutter/features/chat/providers/unread_count_provider.dart';
 
-class AppMainScreen extends StatefulWidget {
+class AppMainScreen extends ConsumerStatefulWidget {
   const AppMainScreen({super.key});
 
   @override
-  State<AppMainScreen> createState() => _AppMainScreenState();
+  ConsumerState<AppMainScreen> createState() => _AppMainScreenState();
 }
 
-class _AppMainScreenState extends State<AppMainScreen>
+class _AppMainScreenState extends ConsumerState<AppMainScreen>
     with TickerProviderStateMixin {
   int _currentIndex = 0;
   bool _isMenuOpen = false;
@@ -104,13 +106,33 @@ class _AppMainScreenState extends State<AppMainScreen>
             child: AnimatedContainer(
               duration: Duration(milliseconds: 300),
               curve: Curves.easeInOut,
-              child: Icon(
-                icon,
-                size: isSelected ? 28 : 26,
-                color: isSelected
-                    ? AppColors.primary
-                    : Colors.white.withValues(alpha: 0.5),
-              ),
+              child: index == 0
+                  ? Consumer(
+                      builder: (context, ref, child) {
+                        final unreadCount = ref.watch(unreadCountProvider);
+                        return Badge(
+                          isLabelVisible: unreadCount > 0,
+                          label: Text(
+                            unreadCount > 99 ? '99+' : '$unreadCount',
+                          ),
+                          backgroundColor: Colors.red,
+                          child: Icon(
+                            icon,
+                            size: isSelected ? 28 : 26,
+                            color: isSelected
+                                ? AppColors.primary
+                                : Colors.white.withValues(alpha: 0.5),
+                          ),
+                        );
+                      },
+                    )
+                  : Icon(
+                      icon,
+                      size: isSelected ? 28 : 26,
+                      color: isSelected
+                          ? AppColors.primary
+                          : Colors.white.withValues(alpha: 0.5),
+                    ),
             ),
           ),
         ),

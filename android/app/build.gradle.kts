@@ -20,6 +20,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -62,5 +63,6 @@ dependencies {
     implementation("androidx.multidex:multidex:2.0.1")
     implementation ("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.24")
     implementation ("com.facebook.android:facebook-android-sdk:18.0.0")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 

@@ -9,18 +9,22 @@ import 'package:chatapp_flutter/utils/chat_id.dart';
 import 'package:chatapp_flutter/core/services/supabase_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:chatapp_flutter/core/providers/media_compression_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'chat_service.g.dart';
 
 @riverpod
 ChatService chatService(ChatServiceRef ref) {
-  return ChatService();
+  return ChatService(ref);
 }
 
 class ChatService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final ChatServiceRef _ref;
+
+  ChatService(this._ref);
 
   // -----------USERS-----------
   Stream<List<UserModel>> getAllUsers() {
@@ -514,6 +518,11 @@ class ChatService {
   // -----------IMAGE MESSAGES-----------
   Future<String> uploadImage(File imageFile, String chatId) async {
     try {
+      // Compress image before upload
+      final compressionService = _ref.read(mediaCompressionServiceProvider);
+      final compressedFile = await compressionService.compressImage(imageFile);
+      final fileToUpload = compressedFile ?? imageFile;
+
       final currentUser = _auth.currentUser!;
       final fileName =
           '${DateTime.now().millisecondsSinceEpoch}_${currentUser.uid}.jpg';
@@ -523,7 +532,7 @@ class ChatService {
       final publicUrl = await SupabaseService.uploadFile(
         bucket: 'chat_images',
         path: filePath,
-        file: imageFile,
+        file: fileToUpload,
       );
 
       if (publicUrl == null || publicUrl.isEmpty) {
