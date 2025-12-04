@@ -40,6 +40,29 @@ class ChatService {
         });
   }
 
+  // -----------SEARCH USERS-----------
+  Future<List<UserModel>> searchUsers(String query) async {
+    if (query.isEmpty) return [];
+
+    try {
+      final snapshot = await _firestore
+          .collection(FirestoreConstants.usersCollection)
+          .where('name', isGreaterThanOrEqualTo: query)
+          .where('name', isLessThan: '$query\uf8ff')
+          .get();
+
+      final users = snapshot.docs
+          .map((doc) => UserModel.fromMap(doc.data()))
+          .where((user) => user.uid != _auth.currentUser?.uid)
+          .toList();
+
+      return users;
+    } catch (e) {
+      print('Error searching users: $e');
+      return [];
+    }
+  }
+
   // -----------ARE USER FRIENDS-----------
   Future<bool> areUsersFriends(String userId1, String userId2) async {
     final chatId = generateChatID(userId1, userId2);

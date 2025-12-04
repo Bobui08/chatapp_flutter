@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:chatapp_flutter/core/providers/app_provider.dart';
 import 'package:chatapp_flutter/data/locals/local_storage_service.dart';
+
 import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/routing/routes.dart';
 import 'package:chatapp_flutter/utils/get_other_users.dart';
@@ -36,7 +37,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   void _onSearchChanged(String value) {
     setState(() {
-      _searchQuery = value.toLowerCase();
+      _searchQuery = value;
     });
   }
 
@@ -58,16 +59,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _searchController.clear();
     _searchFocusNode.unfocus();
 
-    await context.push(
-      Routes.chat,
-      extra: {'chatId': existingChatId, 'otherUser': user},
-    );
-
     if (mounted) {
+      await context.push(
+        Routes.chat,
+        extra: {'chatId': existingChatId, 'otherUser': user},
+      );
+
       setState(() {
         _searchQuery = '';
         _searchController.clear();
       });
+      // Clear search results
     }
   }
 
@@ -113,6 +115,56 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       body: _searchQuery.isEmpty
           ? _buildDefaultView(recentUsers, chatsAsync, sharedPrefs)
           : _buildSearchResults(allUsersAsync),
+    );
+  }
+
+  Widget _buildSearchResults(AsyncValue<List<UserModel>> usersAsync) {
+    return usersAsync.when(
+      data: (users) {
+        final filteredUsers = users.where((user) {
+          final name = user.name?.toLowerCase() ?? '';
+          final email = user.email?.toLowerCase() ?? '';
+          final query = _searchQuery.toLowerCase();
+          return name.contains(query) || email.contains(query);
+        }).toList();
+
+        if (filteredUsers.isEmpty) {
+          return const Center(
+            child: Text(
+              'No results found',
+              style: TextStyle(color: Colors.grey),
+            ),
+          );
+        }
+
+        return ListView.builder(
+          itemCount: filteredUsers.length,
+          itemBuilder: (context, index) {
+            final user = filteredUsers[index];
+            return ListTile(
+              leading: CircleAvatar(
+                backgroundImage: user.photoURL != null
+                    ? CachedNetworkImageProvider(user.photoURL!)
+                    : null,
+                child: user.photoURL == null
+                    ? Text(user.name?[0] ?? 'U')
+                    : null,
+              ),
+              title: Text(
+                user.name ?? 'User',
+                style: const TextStyle(color: Colors.black),
+              ),
+              subtitle: Text(
+                user.email ?? '',
+                style: TextStyle(color: Colors.grey[600]),
+              ),
+              onTap: () => _onUserTapped(user),
+            );
+          },
+        );
+      },
+      error: (error, _) => Center(child: Text('Error: $error')),
+      loading: () => const Center(child: CircularProgressIndicator()),
     );
   }
 
@@ -267,7 +319,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         if (_isEditingRecent)
           Positioned(
             top: 0,
-            right: 0,
+            right: 8,
             child: GestureDetector(
               onTap: () async {
                 await sharedPrefs.removeRecentSearchUser(user.uid!);
@@ -284,55 +336,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ),
       ],
-    );
-  }
-
-  Widget _buildSearchResults(AsyncValue<List<UserModel>> usersAsync) {
-    return usersAsync.when(
-      data: (users) {
-        final filteredUsers = users.where((user) {
-          final name = user.name?.toLowerCase() ?? '';
-          final email = user.email?.toLowerCase() ?? '';
-          return name.contains(_searchQuery) || email.contains(_searchQuery);
-        }).toList();
-
-        if (filteredUsers.isEmpty) {
-          return const Center(
-            child: Text(
-              'No results found',
-              style: TextStyle(color: Colors.grey),
-            ),
-          );
-        }
-
-        return ListView.builder(
-          itemCount: filteredUsers.length,
-          itemBuilder: (context, index) {
-            final user = filteredUsers[index];
-            return ListTile(
-              leading: CircleAvatar(
-                backgroundImage: user.photoURL != null
-                    ? CachedNetworkImageProvider(user.photoURL!)
-                    : null,
-                child: user.photoURL == null
-                    ? Text(user.name?[0] ?? 'U')
-                    : null,
-              ),
-              title: Text(
-                user.name ?? 'User',
-                style: const TextStyle(color: Colors.black),
-              ),
-              subtitle: Text(
-                user.email ?? '',
-                style: TextStyle(color: Colors.grey[600]),
-              ),
-              onTap: () => _onUserTapped(user),
-            );
-          },
-        );
-      },
-      error: (error, _) => Center(child: Text('Error: $error')),
-      loading: () => const Center(child: CircularProgressIndicator()),
     );
   }
 }
