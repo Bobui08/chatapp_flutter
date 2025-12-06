@@ -27,6 +27,10 @@ sealed class ChatModel with _$ChatModel {
     @Default({}) Map<String, int> unreadCount,
     @Default([]) List<String> deletedBy,
     @Default({}) Map<String, dynamic> deletedAt,
+    @Default(false) bool isGroup,
+    String? groupName,
+    String? groupPhoto,
+    @Default([]) List<String> admins,
   }) = _ChatModel;
 
   factory ChatModel.fromJson(Map<String, dynamic> json) =>
@@ -43,12 +47,16 @@ sealed class ChatModel with _$ChatModel {
                 ? (data['lastMessageTime'] as Timestamp).toDate()
                 : (data['lastMessageTime'] is String
                       ? DateTime.tryParse(data['lastMessageTime']) ??
-                            DateTime.now()
-                      : DateTime.now()))
-          : DateTime.now(),
+                            DateTime.fromMillisecondsSinceEpoch(0)
+                      : DateTime.fromMillisecondsSinceEpoch(0)))
+          : DateTime.fromMillisecondsSinceEpoch(0),
       unreadCount: Map<String, int>.from(data['unreadCount'] ?? {}),
       deletedBy: List<String>.from(data['deletedBy'] ?? []),
       deletedAt: Map<String, dynamic>.from(data['deletedAt'] ?? {}),
+      isGroup: data['isGroup'] ?? false,
+      groupName: data['groupName'],
+      groupPhoto: data['groupPhoto'],
+      admins: List<String>.from(data['admins'] ?? []),
     );
   }
 

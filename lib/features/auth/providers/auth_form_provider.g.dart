@@ -6,7 +6,7 @@ part of 'auth_form_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$authFormHash() => r'dfcb244fff628263bf49fbb42f5a8e9f9001fcce';
+String _$authFormHash() => r'60dfe7655310aed977d001b5fcd75cbbf14a075b';
 
 /// See also [AuthForm].
 @ProviderFor(AuthForm)

@@ -88,9 +88,11 @@ class _FanOutMenuState extends State<FanOutMenu>
 
   void _handleMenuItemTap(MenuItemData item) {
     _close();
-    
+
     // Navigate based on label
-    if (item.label == 'Scan QR') {
+    if (item.label == 'New Group') {
+      context.push(Routes.createGroup);
+    } else if (item.label == 'Scan QR') {
       context.push(Routes.scanQR);
     } else if (item.label == 'Share') {
       context.push(Routes.myQR);
@@ -115,9 +117,7 @@ class _FanOutMenuState extends State<FanOutMenu>
             opacity: arcAnimation.value,
             child: CustomPaint(
               size: Size(MediaQuery.of(context).size.width, 180),
-              painter: ArcBackgroundPainter(
-                animationValue: arcAnimation.value,
-              ),
+              painter: ArcBackgroundPainter(animationValue: arcAnimation.value),
             ),
           );
         },
@@ -135,7 +135,9 @@ class _FanOutMenuState extends State<FanOutMenu>
             animation: _overlayAnimation,
             builder: (context, child) {
               return Container(
-                color: Colors.black.withValues(alpha: 0.5 * _overlayAnimation.value),
+                color: Colors.black.withValues(
+                  alpha: 0.5 * _overlayAnimation.value,
+                ),
               );
             },
           ),
@@ -162,20 +164,16 @@ class _FanOutMenuState extends State<FanOutMenu>
     final delay = index * 0.05;
     final animation = CurvedAnimation(
       parent: _controller,
-      curve: Interval(
-        delay,
-        0.8 + delay,
-        curve: Curves.easeOutBack,
-      ),
+      curve: Interval(delay, 0.8 + delay, curve: Curves.easeOutBack),
     );
 
     final radius = 90.0;
-    final startAngle = math.pi * 10 / 9; 
-    final sweepAngle = math.pi * 7 / 9; 
+    final startAngle = math.pi * 10 / 9;
+    final sweepAngle = math.pi * 7 / 9;
     final angle = startAngle + (sweepAngle / (_menuItems.length - 1)) * index;
 
     final dx = radius * math.cos(angle);
-    final dy = -radius * math.sin(angle); 
+    final dy = -radius * math.sin(angle);
 
     return Positioned(
       left: MediaQuery.of(context).size.width / 2 - 22 + dx * animation.value,
@@ -193,10 +191,7 @@ class _FanOutMenuState extends State<FanOutMenu>
               height: 44,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [
-                    item.color,
-                    item.color.withValues(alpha: 0.8),
-                  ],
+                  colors: [item.color, item.color.withValues(alpha: 0.8)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -210,11 +205,7 @@ class _FanOutMenuState extends State<FanOutMenu>
                   ),
                 ],
               ),
-              child: Icon(
-                item.icon,
-                color: Colors.white,
-                size: 20,
-              ),
+              child: Icon(item.icon, color: Colors.white, size: 20),
             ),
           ),
         ),
@@ -228,11 +219,7 @@ class MenuItemData {
   final String label;
   final Color color;
 
-  MenuItemData({
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
+  MenuItemData({required this.icon, required this.label, required this.color});
 }
 
 class ArcBackgroundPainter extends CustomPainter {
@@ -244,35 +231,31 @@ class ArcBackgroundPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final centerX = size.width / 2;
     final centerY = size.height;
-    
+
     final radius = 90.0;
     final startAngle = math.pi * 10 / 9;
     final sweepAngle = math.pi * 7 / 9;
-    
+
     final middleAngle = startAngle + sweepAngle / 2;
     final arcCenterX = centerX + (radius * 0.5) * math.cos(middleAngle);
     final arcCenterY = centerY + (radius * 0.5) * math.sin(middleAngle);
-    
+
     final paint = Paint()
       ..color = Color(0xFF7C4DFF).withValues(alpha: 0.18 * animationValue)
       ..style = PaintingStyle.fill;
-    
+
     final path = Path();
     final circleRadius = 98.0;
-    
+
     final arcRect = Rect.fromCircle(
       center: Offset(arcCenterX, arcCenterY),
       radius: circleRadius,
     );
-    
-    path.addArc(
-      arcRect,
-      math.pi,
-      math.pi,
-    );
-    
+
+    path.addArc(arcRect, math.pi, math.pi);
+
     path.close();
-    
+
     canvas.drawPath(path, paint);
   }
 

@@ -143,6 +143,14 @@ class ChatsNotifier extends StateNotifier<AsyncValue<List<ChatModel>>> {
     _subscription?.cancel();
     _subscription = _chatService.getUserChats().listen(
       (chats) {
+        chats.sort((a, b) {
+          if (a.lastMessageTime == null && b.lastMessageTime == null) return 0;
+          if (a.lastMessageTime == null) return 1;
+          if (b.lastMessageTime == null) return -1;
+
+          return b.lastMessageTime.compareTo(a.lastMessageTime);
+        });
+
         state = AsyncValue.data(chats);
         _sharedPrefs.cacheRecentChats(chats);
       },
@@ -173,6 +181,29 @@ final chatsProvider =
       final chatService = ref.watch(chatServiceProvider);
       final sharedPrefs = ref.watch(localStorageServiceProvider);
       return ChatsNotifier(chatService, sharedPrefs);
+    });
+
+final chatProvider = Provider.autoDispose
+    .family<AsyncValue<ChatModel?>, String>((ref, chatId) {
+      final chatsAsync = ref.watch(chatsProvider);
+      return chatsAsync.when(
+        data: (chats) {
+          final chat = chats.firstWhere(
+            (c) => c.chatId == chatId,
+            orElse: () => ChatModel(
+              chatId: chatId,
+              participants: [],
+              lastMessage: '',
+              lastSenderId: '',
+              lastMessageTime: DateTime.now(),
+            ),
+          );
+          if (chat.participants.isEmpty) return const AsyncValue.data(null);
+          return AsyncValue.data(chat);
+        },
+        error: (err, stack) => AsyncValue.error(err, stack),
+        loading: () => const AsyncLoading(),
+      );
     });
 
 // ---------------SEARCH------------------------

@@ -6,6 +6,7 @@ import 'package:chatapp_flutter/models/message_model.dart';
 import 'package:chatapp_flutter/models/message_request_model.dart';
 import 'package:chatapp_flutter/models/user_model.dart';
 import 'package:chatapp_flutter/utils/chat_id.dart';
+import 'package:uuid/uuid.dart';
 import 'package:chatapp_flutter/core/services/supabase_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -28,16 +29,37 @@ class ChatService {
 
   // -----------USERS-----------
   Stream<List<UserModel>> getAllUsers() {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) {
+      return Stream.value([]);
+    }
+
     return _firestore
         .collection(FirestoreConstants.usersCollection)
-        .where('uid', isNotEqualTo: _auth.currentUser!.uid)
+        .where('uid', isNotEqualTo: currentUser.uid)
         .snapshots()
         .map((snapshot) {
           return snapshot.docs
               .map((doc) => UserModel.fromMap(doc.data()))
-              .where((user) => user.uid != _auth.currentUser!.uid)
+              .where((user) => user.uid != currentUser.uid)
               .toList();
         });
+  }
+
+  Future<UserModel?> getUser(String userId) async {
+    try {
+      final doc = await _firestore
+          .collection(FirestoreConstants.usersCollection)
+          .doc(userId)
+          .get();
+      if (doc.exists && doc.data() != null) {
+        return UserModel.fromMap(doc.data()!);
+      }
+      return null;
+    } catch (e) {
+      print('Error getting user: $e');
+      return null;
+    }
   }
 
   // -----------SEARCH USERS-----------
@@ -367,12 +389,10 @@ class ChatService {
     return _firestore
         .collection(FirestoreConstants.chatsCollection)
         .where('participants', arrayContains: currentUserId)
-        // if you have user orderBy and where on same collection then you need to add a indexing
         .orderBy('lastMessageTime', descending: true)
         .limit(20)
-        .snapshots()
+        .snapshots(includeMetadataChanges: false)
         .map((snapshot) {
-          // Filter out chats that are soft-deleted by current user
           return snapshot.docs
               .map((doc) => ChatModel.fromMap(doc.data()))
               .where((chat) => !chat.isDeletedBy(currentUserId))
@@ -419,8 +439,8 @@ class ChatService {
     if (lastDocument != null) {
       query = query.startAfterDocument(lastDocument);
     }
-    // Use includeMetadataChanges to get updates immediately
-    return query.snapshots(includeMetadataChanges: true).map((snapshot) {
+    // Get server-confirmed data only (no local pending writes)
+    return query.snapshots(includeMetadataChanges: false).map((snapshot) {
       return snapshot.docs
           .map(
             (doc) => MessageModel.fromMap(doc.data() as Map<String, dynamic>),
@@ -520,15 +540,24 @@ class ChatService {
         },
       );
 
+      // Build update map for all participants
+      final updateData = <String, dynamic>{
+        'lastMessage': message,
+        'lastMessageTime': FieldValue.serverTimestamp(),
+        'lastSenderId': currentUser.uid,
+        'unreadCount.${currentUser.uid}': 0,
+      };
+
+      // Increment unread for ALL participants except sender
+      for (final participantId in participants) {
+        if (participantId != currentUser.uid) {
+          updateData['unreadCount.$participantId'] = FieldValue.increment(1);
+        }
+      }
+
       batch.update(
         _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
-        {
-          'lastMessage': message,
-          'lastMessageTime': FieldValue.serverTimestamp(),
-          'lastSenderId': currentUser.uid,
-          'unreadCount.$otherUserId': FieldValue.increment(1),
-          'unreadCount.${currentUser.uid}': 0,
-        },
+        updateData,
       );
 
       await batch.commit();
@@ -624,15 +653,24 @@ class ChatService {
             });
       }
 
+      // Build update map for all participants
+      final updateData = <String, dynamic>{
+        'lastMessage': caption?.isNotEmpty == true ? caption! : '📸 Photo',
+        'lastMessageTime': FieldValue.serverTimestamp(),
+        'lastSenderId': currentUser.uid,
+        'unreadCount.${currentUser.uid}': 0,
+      };
+
+      // Increment unread for ALL participants except sender
+      for (final participantId in participants) {
+        if (participantId != currentUser.uid) {
+          updateData['unreadCount.$participantId'] = FieldValue.increment(1);
+        }
+      }
+
       batch.update(
         _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
-        {
-          'lastMessage': caption?.isNotEmpty == true ? caption! : '📸 Photo',
-          'lastMessageTime': FieldValue.serverTimestamp(),
-          'lastSenderId': currentUser.uid,
-          'unreadCount.$otherUserId': FieldValue.increment(1),
-          'unreadCount.${currentUser.uid}': 0,
-        },
+        updateData,
       );
 
       await batch.commit();
@@ -857,15 +895,25 @@ class ChatService {
             });
       }
 
+      // Build update map for all participants
+      final updateData = <String, dynamic>{
+        'lastMessage': '🎤 Voice message',
+        'lastMessageTime':
+            Timestamp.now(), // Use client timestamp to avoid server clock skew
+        'lastSenderId': currentUser.uid,
+        'unreadCount.${currentUser.uid}': 0, // Reset sender's unread count
+      };
+
+      // Increment unread for ALL participants except sender
+      for (final participantId in participants) {
+        if (participantId != currentUser.uid) {
+          updateData['unreadCount.$participantId'] = FieldValue.increment(1);
+        }
+      }
+
       batch.update(
         _firestore.collection(FirestoreConstants.chatsCollection).doc(chatId),
-        {
-          'lastMessage': '🎤 Voice message',
-          'lastMessageTime': FieldValue.serverTimestamp(),
-          'lastSenderId': currentUser.uid,
-          'unreadCount.$otherUserId': FieldValue.increment(1),
-          'unreadCount.${currentUser.uid}': 0,
-        },
+        updateData,
       );
 
       await batch.commit();
@@ -978,6 +1026,7 @@ class ChatService {
   Future<void> markMessagesAsRead(String chatId) async {
     final currentUser = _auth.currentUser;
     if (currentUser == null || currentUser.uid.isEmpty) return;
+    print('📖 markMessagesAsRead: chatId=$chatId, userId=${currentUser.uid}');
     try {
       final batch = _firestore.batch();
 
@@ -985,10 +1034,7 @@ class ChatService {
       final chatRef = _firestore
           .collection(FirestoreConstants.chatsCollection)
           .doc(chatId);
-      batch.update(chatRef, {
-        'unreadCount.${currentUser.uid}': 0,
-        'lastMessageTime.${currentUser.uid}': FieldValue.serverTimestamp(),
-      });
+      batch.update(chatRef, {'unreadCount.${currentUser.uid}': 0});
 
       // then update individual messages
       final messagesQuery = await _firestore
@@ -1053,6 +1099,9 @@ class ChatService {
     if (_auth.currentUser!.uid.isEmpty) return;
 
     try {
+      print(
+        '🔤 setTypingStatus: chatId=$chatId, isTyping=$isTyping, userId=${_auth.currentUser!.uid}',
+      );
       await _firestore
           .collection(FirestoreConstants.chatsCollection)
           .doc(chatId)
@@ -1061,6 +1110,7 @@ class ChatService {
             'typingTimestamp.${_auth.currentUser!.uid}':
                 FieldValue.serverTimestamp(),
           });
+      print('✅ Typing status updated');
 
       // only set cleanup timer when stopping typing
       if (!isTyping) {
@@ -1073,6 +1123,222 @@ class ChatService {
       }
     } catch (e) {
       print('Error setting typing status: $e');
+    }
+  }
+
+  // -----------GROUP CHAT-----------
+  Future<String> createGroupChat(
+    String groupName,
+    List<String> userIds,
+    File? groupPhoto,
+  ) async {
+    try {
+      print('🔵 Creating group: $groupName with ${userIds.length} members');
+      final currentUser = _auth.currentUser!;
+      final allParticipants = [...userIds, currentUser.uid];
+      final chatId = const Uuid().v4();
+
+      String? photoUrl;
+      if (groupPhoto != null) {
+        print('📸 Uploading group photo...');
+        photoUrl = await uploadImage(groupPhoto, chatId);
+        print('✅ Photo uploaded: $photoUrl');
+      }
+
+      print('💾 Creating Firestore document...');
+      await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .set({
+            'chatId': chatId,
+            'participants': allParticipants,
+            'lastMessage': 'Group created',
+            'lastMessageTime': FieldValue.serverTimestamp(),
+            'lastSenderId': currentUser.uid,
+            'unreadCount': {
+              for (var id in allParticipants)
+                id: (id == currentUser.uid ? 0 : 1),
+            },
+            'deletedBy': [],
+            'deletedAt': {},
+            'createdAt': FieldValue.serverTimestamp(),
+            'isGroup': true,
+            'groupName': groupName,
+            'groupPhoto': photoUrl,
+            'admins': [currentUser.uid],
+          });
+
+      print('📨 Sending system message...');
+      // Send system message
+      await sendSystemMessage(
+        chatId,
+        '${currentUser.displayName} created the group "$groupName"',
+      );
+
+      print('✅ Group created successfully: $chatId');
+      return chatId;
+    } catch (e) {
+      print('❌ Error creating group chat: $e');
+      return '';
+    }
+  }
+
+  Future<String> updateGroupInfo(
+    String chatId, {
+    String? groupName,
+    File? groupPhoto,
+  }) async {
+    try {
+      final updates = <String, dynamic>{};
+      if (groupName != null) updates['groupName'] = groupName;
+
+      if (groupPhoto != null) {
+        final photoUrl = await uploadImage(groupPhoto, chatId);
+        if (photoUrl.isNotEmpty) updates['groupPhoto'] = photoUrl;
+      }
+
+      if (updates.isNotEmpty) {
+        await _firestore
+            .collection(FirestoreConstants.chatsCollection)
+            .doc(chatId)
+            .update(updates);
+
+        final currentUser = _auth.currentUser!;
+        if (groupName != null) {
+          await sendSystemMessage(
+            chatId,
+            '${currentUser.displayName} changed group name to "$groupName"',
+          );
+        }
+        if (groupPhoto != null) {
+          await sendSystemMessage(
+            chatId,
+            '${currentUser.displayName} changed group photo',
+          );
+        }
+      }
+
+      return 'success';
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<String> addMembers(String chatId, List<String> newMemberIds) async {
+    try {
+      final chatDoc = await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .get();
+
+      if (!chatDoc.exists) return 'Chat not found';
+
+      final currentParticipants = List<String>.from(
+        chatDoc.data()?['participants'] ?? [],
+      );
+      final updatedParticipants = {
+        ...currentParticipants,
+        ...newMemberIds,
+      }.toList();
+
+      await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .update({'participants': updatedParticipants});
+
+      final currentUser = _auth.currentUser!;
+      // For simplicity, just say "Members added" or list names if possible.
+      // Ideally we should fetch names, but let's keep it simple for now.
+      await sendSystemMessage(
+        chatId,
+        '${currentUser.displayName} added ${newMemberIds.length} members',
+      );
+
+      return 'success';
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<String> removeMember(String chatId, String memberId) async {
+    try {
+      await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .update({
+            'participants': FieldValue.arrayRemove([memberId]),
+            'admins': FieldValue.arrayRemove([
+              memberId,
+            ]), // Remove from admins if they were one
+          });
+
+      final currentUser = _auth.currentUser!;
+      // Ideally fetch member name to say "Removed X"
+      await sendSystemMessage(
+        chatId,
+        '${currentUser.displayName} removed a member',
+      );
+
+      return 'success';
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<String> leaveGroup(String chatId) async {
+    try {
+      final currentUser = _auth.currentUser!;
+      await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .update({
+            'participants': FieldValue.arrayRemove([currentUser.uid]),
+            'admins': FieldValue.arrayRemove([currentUser.uid]),
+          });
+
+      await sendSystemMessage(
+        chatId,
+        '${currentUser.displayName} left the group',
+      );
+
+      return 'success';
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<void> sendSystemMessage(String chatId, String text) async {
+    try {
+      final messageId = _firestore
+          .collection(FirestoreConstants.messagesCollection)
+          .doc()
+          .id;
+
+      await _firestore
+          .collection(FirestoreConstants.messagesCollection)
+          .doc(messageId)
+          .set({
+            'messageId': messageId,
+            'chatId': chatId,
+            'senderId': 'system',
+            'senderName': 'System',
+            'message': text,
+            'timestamp': FieldValue.serverTimestamp(),
+            'type': 'system',
+            'readBy': {},
+          });
+
+      // Update last message in chat
+      await _firestore
+          .collection(FirestoreConstants.chatsCollection)
+          .doc(chatId)
+          .update({
+            'lastMessage': text,
+            'lastMessageTime': FieldValue.serverTimestamp(),
+            'lastSenderId': 'system',
+          });
+    } catch (e) {
+      print('Error sending system message: $e');
     }
   }
 }

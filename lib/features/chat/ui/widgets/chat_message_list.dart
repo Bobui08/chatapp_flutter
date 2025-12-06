@@ -11,16 +11,20 @@ import 'package:chatapp_flutter/features/chat/providers/chat_messages_provider.d
 import 'package:chatapp_flutter/features/chat/ui/widgets/message_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:chatapp_flutter/models/chat_model.dart';
+
 class ChatMessageList extends ConsumerStatefulWidget {
   final String chatId;
-  final UserModel otherUser;
+  final UserModel? otherUser;
+  final ChatModel? chat;
   final ScrollController scrollController;
   final ValueNotifier<List<MessageModel>> pendingMessages;
 
   const ChatMessageList({
     super.key,
     required this.chatId,
-    required this.otherUser,
+    this.otherUser,
+    this.chat,
     required this.scrollController,
     required this.pendingMessages,
   });
@@ -189,8 +193,10 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
                           message.message,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            color: Colors.grey,
+                            color: Colors.black54,
                             fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
                           ),
                         ),
                       )
@@ -208,6 +214,7 @@ class _ChatMessageListState extends ConsumerState<ChatMessageList> {
                         otherUser: widget.otherUser,
                         message: message,
                         chatId: widget.chatId,
+                        chat: widget.chat,
                       ),
                   ],
                 );

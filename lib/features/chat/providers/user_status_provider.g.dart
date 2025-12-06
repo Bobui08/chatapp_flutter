@@ -6,7 +6,7 @@ part of 'user_status_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$userStatusHash() => r'1c61088423959c4c3c61acbc31d5acc3827a2ed3';
+String _$userStatusHash() => r'958d4336690c615fb0197b5f5c1e7471e33b2d73';
 
 /// Copied from Dart SDK
 class _SystemHash {

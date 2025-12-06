@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 class CallHistory extends StatelessWidget {
   final bool isMe;
-  final UserModel otherUser;
+  final UserModel? otherUser;
   final MessageModel message;
   final bool isMissed;
   final bool isVideo;
@@ -13,7 +13,7 @@ class CallHistory extends StatelessWidget {
   const CallHistory({
     super.key,
     required this.isMe,
-    required this.otherUser,
+    this.otherUser,
     required this.message,
     required this.isMissed,
     required this.isVideo,
@@ -41,15 +41,15 @@ class CallHistory extends StatelessWidget {
             ? MainAxisAlignment.end
             : MainAxisAlignment.start,
         children: [
-          if (!isMe) ...[
+          if (!isMe && otherUser != null) ...[
             CircleAvatar(
-              backgroundImage: otherUser.photoURL != null
-                  ? NetworkImage(otherUser.photoURL!)
+              backgroundImage: otherUser!.photoURL != null
+                  ? NetworkImage(otherUser!.photoURL!)
                   : null,
-              child: otherUser.photoURL == null
+              child: otherUser!.photoURL == null
                   ? Text(
-                      otherUser.name != null && otherUser.name!.isNotEmpty
-                          ? otherUser.name![0].toLowerCase()
+                      otherUser!.name != null && otherUser!.name!.isNotEmpty
+                          ? otherUser!.name![0].toLowerCase()
                           : 'U',
                     )
                   : null,

@@ -13,24 +13,28 @@ class UserChatProfile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer(
       builder: (context, ref, _) {
+        if (widget.otherUser == null) {
+          return const SizedBox.shrink();
+        }
+
         final statusAsync = ref.watch(
-          userStatusProvider(widget.otherUser.uid!),
+          userStatusProvider(widget.otherUser!.uid!),
         );
         final typingStatus = ref.watch(typingProvider(widget.chatId));
-        final isOtherUserTyping = typingStatus[widget.otherUser.uid!] ?? false;
+        final isOtherUserTyping = typingStatus[widget.otherUser!.uid!] ?? false;
 
         return statusAsync.when(
           data: (isOnline) => Row(
             children: [
               CircleAvatar(
-                backgroundImage: widget.otherUser.photoURL != null
-                    ? NetworkImage(widget.otherUser.photoURL!)
+                backgroundImage: widget.otherUser!.photoURL != null
+                    ? NetworkImage(widget.otherUser!.photoURL!)
                     : null,
-                child: widget.otherUser.photoURL == null
+                child: widget.otherUser!.photoURL == null
                     ? Text(
-                        widget.otherUser.name != null &&
-                                widget.otherUser.name!.isNotEmpty
-                            ? widget.otherUser.name![0].toLowerCase()
+                        widget.otherUser!.name != null &&
+                                widget.otherUser!.name!.isNotEmpty
+                            ? widget.otherUser!.name![0].toLowerCase()
                             : 'U',
                       )
                     : null,
@@ -41,15 +45,15 @@ class UserChatProfile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.otherUser.name!,
-                      style: TextStyle(
+                      widget.otherUser!.name ?? 'User',
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
-                      widget.otherUser.email!,
-                      style: TextStyle(fontSize: 13),
+                      widget.otherUser!.email ?? '',
+                      style: const TextStyle(fontSize: 13),
                     ),
                     // for typing indicator
                     if (isOtherUserTyping)
@@ -81,8 +85,8 @@ class UserChatProfile extends StatelessWidget {
               ),
             ],
           ),
-          loading: () => Text(widget.otherUser.name!),
-          error: (error, stackTrace) => Text(widget.otherUser.name!),
+          loading: () => Text(widget.otherUser!.name ?? 'User'),
+          error: (error, stackTrace) => Text(widget.otherUser!.name ?? 'User'),
         );
       },
     );

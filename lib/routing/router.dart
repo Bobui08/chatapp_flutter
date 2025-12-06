@@ -11,6 +11,9 @@ import 'package:chatapp_flutter/features/home/app_main_screen.dart';
 import 'package:chatapp_flutter/features/profile/ui/other_user_profile_screen.dart';
 import 'package:chatapp_flutter/features/qr/ui/my_qr_screen.dart';
 import 'package:chatapp_flutter/features/qr/ui/scan_qr_screen.dart';
+import 'package:chatapp_flutter/features/group/ui/create_group_screen.dart';
+import 'package:chatapp_flutter/features/group/ui/group_info_screen.dart';
+import 'package:chatapp_flutter/features/group/ui/add_members_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -70,7 +73,7 @@ final GoRouter router = GoRouter(
           key: state.pageKey,
           child: ChatScreen(
             chatId: extra['chatId'] as String,
-            otherUser: extra['otherUser'] as UserModel,
+            otherUser: extra['otherUser'] as UserModel?,
           ),
         );
       },
@@ -138,6 +141,39 @@ final GoRouter router = GoRouter(
             meetingId: extra['meetingId'] as String,
             userName: extra['userName'] as String,
             isVideoCall: extra['isVideoCall'] as bool? ?? true,
+          ),
+        );
+      },
+    ),
+
+    // Group routes
+    GoRoute(
+      path: Routes.createGroup,
+      name: 'createGroup',
+      pageBuilder: (context, state) =>
+          MaterialPage(key: state.pageKey, child: const CreateGroupScreen()),
+    ),
+    GoRoute(
+      path: Routes.groupInfo,
+      name: 'groupInfo',
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>;
+        return MaterialPage(
+          key: state.pageKey,
+          child: GroupInfoScreen(chatId: extra['chatId'] as String),
+        );
+      },
+    ),
+    GoRoute(
+      path: Routes.addMembers,
+      name: 'addMembers',
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>;
+        return MaterialPage(
+          key: state.pageKey,
+          child: AddMembersScreen(
+            chatId: extra['chatId'] as String,
+            existingMemberIds: extra['existingMemberIds'] as List<String>,
           ),
         );
       },

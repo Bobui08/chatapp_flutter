@@ -39,6 +39,13 @@ class ChatListView extends ConsumerWidget {
             itemCount: chatsList.length,
             itemBuilder: (context, index) {
               final chat = chatsList[index];
+
+              // For group chats, otherUser will be null
+              if (chat.isGroup) {
+                return ChatListTile(chat: chat, otherUser: null);
+              }
+
+              // For 1-on-1 chats, fetch the other user
               return FutureBuilder(
                 future: getOtherUser(chat.participants),
                 builder: (context, snapshot) {
@@ -71,9 +78,9 @@ class ChatListView extends ConsumerWidget {
 /// Individual chat list tile with avatar, name, message preview, and unread badge
 class ChatListTile extends ConsumerWidget {
   final ChatModel chat;
-  final UserModel otherUser;
+  final UserModel? otherUser;
 
-  const ChatListTile({super.key, required this.chat, required this.otherUser});
+  const ChatListTile({super.key, required this.chat, this.otherUser});
 
   void _deleteWithUndo(BuildContext context, WidgetRef ref) async {
     final chatService = ref.read(chatServiceProvider);
@@ -84,7 +91,11 @@ class ChatListTile extends ConsumerWidget {
 
     // Hiển thị Undo Snackbar
     final snackbar = SnackBar(
-      content: Text('Chat with ${otherUser.name ?? otherUser.email} deleted'),
+      content: Text(
+        chat.isGroup
+            ? 'Group "${chat.groupName}" deleted'
+            : 'Chat with ${otherUser?.name ?? otherUser?.email ?? "User"} deleted',
+      ),
       duration: const Duration(seconds: 4),
       backgroundColor: Colors.grey[800],
       action: SnackBarAction(
@@ -93,7 +104,6 @@ class ChatListTile extends ConsumerWidget {
         onPressed: () {
           isUndone = true;
           ref.invalidate(chatsProvider);
-          print('✅ Chat restored by user');
         },
       ),
     );
@@ -127,7 +137,12 @@ class ChatListTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentUserId = FirebaseAuth.instance.currentUser!.uid;
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) {
+      return const SizedBox.shrink();
+    }
+
+    final currentUserId = currentUser.uid;
     final unreadCount = chat.unreadCount[currentUserId] ?? 0;
     final shouldShowUnread =
         unreadCount > 0 && chat.lastSenderId != currentUserId;
@@ -153,7 +168,9 @@ class ChatListTile extends ConsumerWidget {
       child: ListTile(
         leading: _buildAvatar(ref),
         title: Text(
-          otherUser.name ?? otherUser.email ?? 'User',
+          chat.isGroup
+              ? (chat.groupName ?? 'Group Chat')
+              : (otherUser?.name ?? otherUser?.email ?? 'User'),
           style: TextStyle(
             fontWeight: shouldShowUnread ? FontWeight.bold : FontWeight.normal,
           ),
@@ -223,40 +240,56 @@ class ChatListTile extends ConsumerWidget {
   }
 
   Widget _buildAvatar(WidgetRef ref) {
+    // For group chats, show group avatar
+    if (chat.isGroup) {
+      return CircleAvatar(
+        backgroundImage: chat.groupPhoto != null && chat.groupPhoto!.isNotEmpty
+            ? NetworkImage(chat.groupPhoto!)
+            : null,
+        child: chat.groupPhoto == null
+            ? const Icon(Icons.group, size: 24)
+            : null,
+      );
+    }
+
+    // For 1-on-1 chats, show user avatar with status
     return Stack(
       children: [
         CircleAvatar(
-          backgroundImage: otherUser.photoURL != null
-              ? NetworkImage(otherUser.photoURL!)
+          backgroundImage: otherUser?.photoURL != null
+              ? NetworkImage(otherUser!.photoURL!)
               : null,
-          child: otherUser.photoURL == null
+          child: otherUser?.photoURL == null
               ? Text(
-                  otherUser.name != null && otherUser.name!.isNotEmpty
-                      ? otherUser.name![0].toLowerCase()
+                  otherUser?.name != null && otherUser!.name!.isNotEmpty
+                      ? otherUser!.name![0].toLowerCase()
                       : 'U',
                 )
               : null,
         ),
         // online/offline status
-        Positioned(
-          bottom: 0,
-          right: 2,
-          child: Consumer(
-            builder: (context, ref, _) {
-              final statusAsync = ref.watch(userStatusProvider(otherUser.uid!));
-              return statusAsync.when(
-                data: (isOnline) {
-                  return CircleAvatar(
-                    radius: 5,
-                    backgroundColor: isOnline ? Colors.green : Colors.grey,
-                  );
-                },
-                error: (error, stackTrace) => Text(otherUser.email!),
-                loading: () => Text(otherUser.email!),
-              );
-            },
+        if (otherUser != null)
+          Positioned(
+            bottom: 0,
+            right: 2,
+            child: Consumer(
+              builder: (context, ref, _) {
+                final statusAsync = ref.watch(
+                  userStatusProvider(otherUser!.uid!),
+                );
+                return statusAsync.when(
+                  data: (isOnline) {
+                    return CircleAvatar(
+                      radius: 5,
+                      backgroundColor: isOnline ? Colors.green : Colors.grey,
+                    );
+                  },
+                  error: (error, stackTrace) => const SizedBox.shrink(),
+                  loading: () => const SizedBox.shrink(),
+                );
+              },
+            ),
           ),
-        ),
       ],
     );
   }

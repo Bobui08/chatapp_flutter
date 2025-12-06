@@ -18,8 +18,8 @@ import 'package:go_router/go_router.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   final String chatId;
-  final UserModel otherUser;
-  const ChatScreen({super.key, required this.chatId, required this.otherUser});
+  final UserModel? otherUser;
+  const ChatScreen({super.key, required this.chatId, this.otherUser});
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -96,8 +96,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     String currentChatId = widget.chatId;
 
     if (currentChatId.isEmpty) {
+      if (widget.otherUser == null) return;
       final newChatId = await chatService.getOrCreateNewConversation(
-        widget.otherUser.uid!,
+        widget.otherUser!.uid!,
       );
       if (newChatId.isNotEmpty) {
         currentChatId = newChatId;
@@ -156,6 +157,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
   @override
   Widget build(BuildContext context) {
+    final chatAsync = ref.watch(chatProvider(widget.chatId));
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: ChatAppBar(chatId: widget.chatId, otherUser: widget.otherUser),
@@ -166,6 +169,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
             child: ChatMessageList(
               chatId: widget.chatId,
               otherUser: widget.otherUser,
+              chat: chatAsync.value, // Pass chat object (null if loading/error)
               scrollController: _scrollController,
               pendingMessages: _pendingMessages,
             ),

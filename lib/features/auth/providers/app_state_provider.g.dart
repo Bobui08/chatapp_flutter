@@ -6,11 +6,9 @@ part of 'app_state_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$appStateHash() => r'd6626667c4930d04266ffcb8c745c64bff822f11';
+String _$appStateHash() => r'24882886f1fdad1f43eeb11d9959c86f9934883c';
 
-/// Manages app lifecycle and user session state
-///
-/// Copied from [AppState].
+/// See also [AppState].
 @ProviderFor(AppState)
 final appStateProvider = NotifierProvider<AppState, bool>.internal(
   AppState.new,

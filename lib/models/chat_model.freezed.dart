@@ -30,6 +30,10 @@ mixin _$ChatModel {
   Map<String, int> get unreadCount => throw _privateConstructorUsedError;
   List<String> get deletedBy => throw _privateConstructorUsedError;
   Map<String, dynamic> get deletedAt => throw _privateConstructorUsedError;
+  bool get isGroup => throw _privateConstructorUsedError;
+  String? get groupName => throw _privateConstructorUsedError;
+  String? get groupPhoto => throw _privateConstructorUsedError;
+  List<String> get admins => throw _privateConstructorUsedError;
 
   /// Serializes this ChatModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -55,6 +59,10 @@ abstract class $ChatModelCopyWith<$Res> {
     Map<String, int> unreadCount,
     List<String> deletedBy,
     Map<String, dynamic> deletedAt,
+    bool isGroup,
+    String? groupName,
+    String? groupPhoto,
+    List<String> admins,
   });
 }
 
@@ -81,6 +89,10 @@ class _$ChatModelCopyWithImpl<$Res, $Val extends ChatModel>
     Object? unreadCount = null,
     Object? deletedBy = null,
     Object? deletedAt = null,
+    Object? isGroup = null,
+    Object? groupName = freezed,
+    Object? groupPhoto = freezed,
+    Object? admins = null,
   }) {
     return _then(
       _value.copyWith(
@@ -116,6 +128,22 @@ class _$ChatModelCopyWithImpl<$Res, $Val extends ChatModel>
                 ? _value.deletedAt
                 : deletedAt // ignore: cast_nullable_to_non_nullable
                       as Map<String, dynamic>,
+            isGroup: null == isGroup
+                ? _value.isGroup
+                : isGroup // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            groupName: freezed == groupName
+                ? _value.groupName
+                : groupName // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            groupPhoto: freezed == groupPhoto
+                ? _value.groupPhoto
+                : groupPhoto // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            admins: null == admins
+                ? _value.admins
+                : admins // ignore: cast_nullable_to_non_nullable
+                      as List<String>,
           )
           as $Val,
     );
@@ -140,6 +168,10 @@ abstract class _$$ChatModelImplCopyWith<$Res>
     Map<String, int> unreadCount,
     List<String> deletedBy,
     Map<String, dynamic> deletedAt,
+    bool isGroup,
+    String? groupName,
+    String? groupPhoto,
+    List<String> admins,
   });
 }
 
@@ -165,6 +197,10 @@ class __$$ChatModelImplCopyWithImpl<$Res>
     Object? unreadCount = null,
     Object? deletedBy = null,
     Object? deletedAt = null,
+    Object? isGroup = null,
+    Object? groupName = freezed,
+    Object? groupPhoto = freezed,
+    Object? admins = null,
   }) {
     return _then(
       _$ChatModelImpl(
@@ -200,6 +236,22 @@ class __$$ChatModelImplCopyWithImpl<$Res>
             ? _value._deletedAt
             : deletedAt // ignore: cast_nullable_to_non_nullable
                   as Map<String, dynamic>,
+        isGroup: null == isGroup
+            ? _value.isGroup
+            : isGroup // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        groupName: freezed == groupName
+            ? _value.groupName
+            : groupName // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        groupPhoto: freezed == groupPhoto
+            ? _value.groupPhoto
+            : groupPhoto // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        admins: null == admins
+            ? _value._admins
+            : admins // ignore: cast_nullable_to_non_nullable
+                  as List<String>,
       ),
     );
   }
@@ -217,10 +269,15 @@ class _$ChatModelImpl extends _ChatModel {
     final Map<String, int> unreadCount = const {},
     final List<String> deletedBy = const [],
     final Map<String, dynamic> deletedAt = const {},
+    this.isGroup = false,
+    this.groupName,
+    this.groupPhoto,
+    final List<String> admins = const [],
   }) : _participants = participants,
        _unreadCount = unreadCount,
        _deletedBy = deletedBy,
        _deletedAt = deletedAt,
+       _admins = admins,
        super._();
 
   factory _$ChatModelImpl.fromJson(Map<String, dynamic> json) =>
@@ -272,8 +329,24 @@ class _$ChatModelImpl extends _ChatModel {
   }
 
   @override
+  @JsonKey()
+  final bool isGroup;
+  @override
+  final String? groupName;
+  @override
+  final String? groupPhoto;
+  final List<String> _admins;
+  @override
+  @JsonKey()
+  List<String> get admins {
+    if (_admins is EqualUnmodifiableListView) return _admins;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_admins);
+  }
+
+  @override
   String toString() {
-    return 'ChatModel(chatId: $chatId, participants: $participants, lastMessage: $lastMessage, lastSenderId: $lastSenderId, lastMessageTime: $lastMessageTime, unreadCount: $unreadCount, deletedBy: $deletedBy, deletedAt: $deletedAt)';
+    return 'ChatModel(chatId: $chatId, participants: $participants, lastMessage: $lastMessage, lastSenderId: $lastSenderId, lastMessageTime: $lastMessageTime, unreadCount: $unreadCount, deletedBy: $deletedBy, deletedAt: $deletedAt, isGroup: $isGroup, groupName: $groupName, groupPhoto: $groupPhoto, admins: $admins)';
   }
 
   @override
@@ -303,7 +376,13 @@ class _$ChatModelImpl extends _ChatModel {
             const DeepCollectionEquality().equals(
               other._deletedAt,
               _deletedAt,
-            ));
+            ) &&
+            (identical(other.isGroup, isGroup) || other.isGroup == isGroup) &&
+            (identical(other.groupName, groupName) ||
+                other.groupName == groupName) &&
+            (identical(other.groupPhoto, groupPhoto) ||
+                other.groupPhoto == groupPhoto) &&
+            const DeepCollectionEquality().equals(other._admins, _admins));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -318,6 +397,10 @@ class _$ChatModelImpl extends _ChatModel {
     const DeepCollectionEquality().hash(_unreadCount),
     const DeepCollectionEquality().hash(_deletedBy),
     const DeepCollectionEquality().hash(_deletedAt),
+    isGroup,
+    groupName,
+    groupPhoto,
+    const DeepCollectionEquality().hash(_admins),
   );
 
   /// Create a copy of ChatModel
@@ -344,6 +427,10 @@ abstract class _ChatModel extends ChatModel {
     final Map<String, int> unreadCount,
     final List<String> deletedBy,
     final Map<String, dynamic> deletedAt,
+    final bool isGroup,
+    final String? groupName,
+    final String? groupPhoto,
+    final List<String> admins,
   }) = _$ChatModelImpl;
   const _ChatModel._() : super._();
 
@@ -367,6 +454,14 @@ abstract class _ChatModel extends ChatModel {
   List<String> get deletedBy;
   @override
   Map<String, dynamic> get deletedAt;
+  @override
+  bool get isGroup;
+  @override
+  String? get groupName;
+  @override
+  String? get groupPhoto;
+  @override
+  List<String> get admins;
 
   /// Create a copy of ChatModel
   /// with the given fields replaced by the non-null parameter values.

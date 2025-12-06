@@ -19,8 +19,11 @@ class UserList extends _$UserList {
 
   /// Check the friendship/request status between current user and this user
   Future<void> _checkRelationship() async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) return;
+
     final chatService = ref.read(chatServiceProvider);
-    final currentUserId = FirebaseAuth.instance.currentUser!.uid;
+    final currentUserId = currentUser.uid;
     final friends = await chatService.areUsersFriends(currentUserId, user.uid!);
 
     if (friends) {
